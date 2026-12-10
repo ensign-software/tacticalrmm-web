@@ -80,9 +80,7 @@
               >{{ activeSessions.length }} active<template
                 v-if="sessions.length > activeSessions.length"
                 >,
-                {{
-                  sessions.length - activeSessions.length
-                }}
+                {{ sessions.length - activeSessions.length }}
                 disconnected</template
               ></span
             >
@@ -408,9 +406,12 @@ function shadow(s: Session) {
   const a = props.agent;
   if (!a) return;
   runTakeControl(a.agent_id);
+  // MeshCentral does not always start the desktop by itself: Connect asks the
+  // agent who is signed in and lists them to pick from
+  const away = /[+:]/.test(s.idle) || parseInt(s.idle || "0", 10) >= 15;
   $q.notify({
-    message: `In the Take control window, pick ${s.user} (session ${s.id}). They'll be asked to allow it and can end it from the bar at the top of their screen.`,
-    timeout: 12000,
+    message: `In the Take control window, click Connect, then pick ${s.user}. They'll be asked to allow it and can end it from the bar at the top of their screen.${away ? ` ${s.user} has been idle ${idleText(s.idle)}, so nobody may be there to allow it: it is refused after 30 seconds.` : ""}`,
+    timeout: 15000,
     actions: [{ label: "OK", color: "white" }],
   });
 }
