@@ -55,6 +55,15 @@
           v-if="$route.name === 'ClassicDashboard'"
         />
         <q-btn
+          v-if="$route.name === 'ClassicDashboard'"
+          dense
+          flat
+          no-caps
+          class="q-ml-sm"
+          label="Fleet view"
+          @click="$router.push({ name: 'Dashboard' })"
+        />
+        <q-btn
           v-else
           dense
           flat

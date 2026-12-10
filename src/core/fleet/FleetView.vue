@@ -821,6 +821,15 @@ function onKeydown(e: KeyboardEvent) {
   // leave dialogs and menus alone
   if (typing || document.querySelector(".q-dialog, .q-menu")) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  // Enter and Space belong to whatever control has focus (a tab, a tile, a
+  // sidebar row), not to the table
+  if (
+    (e.key === "Enter" || e.key === " ") &&
+    target?.closest(
+      'button, a, [role="button"], [role="tab"], .q-item, .q-checkbox',
+    )
+  )
+    return;
 
   if (e.key === "ArrowDown" || e.key === "j") {
     e.preventDefault();
