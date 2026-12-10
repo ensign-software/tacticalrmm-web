@@ -603,3 +603,32 @@ body.body--dark {
 .q-menu.fleet-switcher {
   min-width: 260px !important;
 }
+
+.fleet-tools {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.fleet-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 1px solid var(--fleet-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--fleet-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  .q-icon {
+    color: var(--fleet-muted);
+  }
+  &:hover {
+    background: var(--fleet-hover);
+    .q-icon {
+      color: var(--fleet-text);
+    }
+  }
+}

@@ -27,10 +27,11 @@ export function openAgentWindow(agent_id) {
   });
 }
 
-export function runRemoteBackground(agent_id, agentPlatform) {
-  const url = router.resolve(
-    `/remotebackground/${agent_id}?agentPlatform=${agentPlatform}`,
-  ).href;
+// tab: optional starting tab (terminal, filebrowser, services, processes,
+// eventlog, registry)
+export function runRemoteBackground(agent_id, agentPlatform, tab) {
+  const query = `agentPlatform=${agentPlatform}${tab ? `&tab=${tab}` : ""}`;
+  const url = router.resolve(`/remotebackground/${agent_id}?${query}`).href;
   openURL(url, null, {
     ...getCenteredWindowOptions(1280, 900),
   });

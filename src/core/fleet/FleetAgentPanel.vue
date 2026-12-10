@@ -52,6 +52,21 @@
             </q-menu>
           </q-btn>
         </div>
+        <div
+          class="fleet-tools q-mt-sm"
+          :style="{ gridTemplateColumns: `repeat(${tools.length}, 1fr)` }"
+        >
+          <button
+            v-for="t in tools"
+            :key="t.tab"
+            type="button"
+            class="fleet-tool"
+            @click="runRemoteBackground(agent.agent_id, agent.plat, t.tab)"
+          >
+            <q-icon :name="t.icon" size="18px" />
+            <span>{{ t.label }}</span>
+          </button>
+        </div>
       </div>
 
       <div class="fleet-panel__body col scroll">
@@ -234,6 +249,20 @@ interface AgentDetail {
 }
 
 const props = defineProps<{ agent: FleetAgent | null }>();
+
+// one click to the remote background tab support uses most
+const tools = computed(() => {
+  const list = [
+    { tab: "filebrowser", label: "Files", icon: "folder_open" },
+    { tab: "eventlog", label: "Event log", icon: "receipt_long" },
+    { tab: "processes", label: "Processes", icon: "memory" },
+    { tab: "services", label: "Services", icon: "miscellaneous_services" },
+  ];
+  // event log and services exist only for Windows agents
+  return props.agent?.plat === "windows"
+    ? list
+    : list.filter((t) => t.tab === "filebrowser" || t.tab === "processes");
+});
 defineEmits<{ (e: "close"): void }>();
 
 const $q = useQuasar();

@@ -176,12 +176,23 @@ export default {
     const $q = useQuasar();
 
     // vue router
-    const { params } = useRoute();
+    const route = useRoute();
+    const { params } = route;
 
     // meshcentral tabs
     const terminal = ref("");
     const file = ref("");
-    const tab = ref("terminal");
+    // open on the tab named in ?tab= when it is one of ours
+    const TABS = [
+      "terminal",
+      "filebrowser",
+      "services",
+      "processes",
+      "eventlog",
+      "registry",
+    ];
+    const requestedTab = String(route.query.tab || "");
+    const tab = ref(TABS.includes(requestedTab) ? requestedTab : "terminal");
     const terminalMode = ref("legacy");
     const terminalDefaults = ref(null);
     const fileBrowserMode = ref(null);
