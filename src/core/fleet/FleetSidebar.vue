@@ -72,7 +72,7 @@
             totalAgents
           }}</q-item-section>
         </q-item>
-        <q-item clickable @click="newUser">
+        <q-item v-if="hasNewUser" clickable @click="newUser">
           <q-item-section avatar
             ><q-icon name="person_add" size="xs"
           /></q-item-section>
@@ -240,6 +240,7 @@ import UserPreferences from "@/components/modals/coresettings/UserPreferences.vu
 import ResetPass from "@/components/accounts/ResetPass.vue";
 import ClientSiteMenu from "./ClientSiteMenu.vue";
 import NewUserDialog from "@/core/ensign/NewUserDialog.vue";
+import { getVdis } from "@/core/ensign/vdis";
 
 interface SiteNode {
   id: number;
@@ -330,6 +331,8 @@ function selectAll() {
   goFleet();
 }
 
+// the New user form needs the VDI table from the server's env-config.js
+const hasNewUser = getVdis().length > 0;
 function newUser() {
   $q.dialog({ component: NewUserDialog });
 }

@@ -213,7 +213,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { copyToClipboard, useDialogPluginComponent } from "quasar";
 import { fetchAgents } from "@/api/agents";
 import { notifySuccess } from "@/utils/notify";
-import { VDIS } from "./vdis";
+import { getVdis } from "./vdis";
 import {
   runSupportScript,
   SCRIPT_CREATE,
@@ -250,6 +250,7 @@ function agentId(hostname: string): string | undefined {
 }
 
 // only VDIs whose servers are in this Tactical
+const VDIS = getVdis();
 const vdiOptions = computed(() =>
   VDIS.filter((v) => agentId(v.dc) && agentId(v.folderHost)).map((v) => ({
     label: v.label,
