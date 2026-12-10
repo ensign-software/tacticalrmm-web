@@ -1,61 +1,60 @@
 <template>
-  <q-list dense style="min-width: 200px">
-    <!-- edit agent -->
-    <q-item clickable v-close-popup @click="showEditAgent(agent.agent_id)">
-      <q-item-section side>
-        <q-icon size="xs" name="fas fa-edit" />
-      </q-item-section>
-      <q-item-section>Edit {{ agent.hostname }}</q-item-section>
+  <q-list dense class="agent-action-menu" style="min-width: 220px">
+    <!-- connect -->
+    <q-item clickable v-close-popup @click="runTakeControl(agent.agent_id)">
+      <q-item-section avatar><q-icon name="desktop_windows" /></q-item-section>
+      <q-item-section>Take control</q-item-section>
     </q-item>
-    <!-- agent pending actions -->
-    <q-item clickable v-close-popup @click="showPendingActionsModal(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="far fa-clock" />
-      </q-item-section>
-      <q-item-section>Pending Agent Actions</q-item-section>
-    </q-item>
-    <!-- take control -->
     <q-item
       clickable
-      v-ripple
       v-close-popup
-      @click="runTakeControl(agent.agent_id)"
+      @click="runRemoteBackground(agent.agent_id, agent.plat)"
     >
-      <q-item-section side>
-        <q-icon size="xs" name="fas fa-desktop" />
-      </q-item-section>
-
-      <q-item-section>Take Control</q-item-section>
+      <q-item-section avatar><q-icon name="settings_remote" /></q-item-section>
+      <q-item-section>Remote background</q-item-section>
     </q-item>
-
-    <!-- vnc -->
-    <q-item
-      clickable
-      v-ripple
-      v-close-popup
-      @click="launchWebVNC(agent.agent_id)"
-    >
-      <q-item-section side>
-        <q-icon size="xs" name="screen_share" />
-      </q-item-section>
-
+    <q-item clickable v-close-popup @click="launchWebVNC(agent.agent_id)">
+      <q-item-section avatar><q-icon name="screen_share" /></q-item-section>
       <q-item-section>VNC</q-item-section>
     </q-item>
 
-    <q-item clickable v-ripple :disable="urlActions.length === 0">
-      <q-item-section side>
-        <q-icon size="xs" name="open_in_new" />
-      </q-item-section>
-      <q-item-section>Run URL Action</q-item-section>
-      <q-item-section side>
-        <q-icon name="keyboard_arrow_right" />
-      </q-item-section>
+    <q-separator spaced />
+    <!-- run -->
+    <q-item clickable v-close-popup @click="showSendCommand(agent)">
+      <q-item-section avatar><q-icon name="terminal" /></q-item-section>
+      <q-item-section>Send command</q-item-section>
+    </q-item>
+    <q-item clickable v-close-popup @click="showRunScript(agent)">
+      <q-item-section avatar><q-icon name="code" /></q-item-section>
+      <q-item-section>Run script</q-item-section>
+    </q-item>
+    <q-item clickable :disable="favoriteScripts.length === 0">
+      <q-item-section avatar><q-icon name="star_outline" /></q-item-section>
+      <q-item-section>Run favourite script</q-item-section>
+      <q-item-section side><q-icon name="chevron_right" /></q-item-section>
       <q-menu auto-close anchor="top end" self="top start">
-        <q-list>
+        <q-list dense>
+          <q-item
+            v-for="script in favoriteScripts"
+            :key="script.value"
+            clickable
+            v-close-popup
+            @click="showRunScript(agent, script.value)"
+          >
+            <q-item-section>{{ script.label }}</q-item-section>
+          </q-item>
+        </q-list>
+      </q-menu>
+    </q-item>
+    <q-item clickable :disable="urlActions.length === 0">
+      <q-item-section avatar><q-icon name="open_in_new" /></q-item-section>
+      <q-item-section>Run URL action</q-item-section>
+      <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+      <q-menu auto-close anchor="top end" self="top start">
+        <q-list dense>
           <q-item
             v-for="action in urlActions"
             :key="action.id"
-            dense
             clickable
             v-close-popup
             @click="
@@ -68,177 +67,107 @@
       </q-menu>
     </q-item>
 
-    <q-item clickable v-ripple v-close-popup @click="showSendCommand(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="fas fa-terminal" />
-      </q-item-section>
-      <q-item-section>Send Command</q-item-section>
-    </q-item>
-
-    <q-item clickable v-ripple v-close-popup @click="showRunScript(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="fas fa-terminal" />
-      </q-item-section>
-      <q-item-section>Run Script</q-item-section>
-    </q-item>
-
-    <q-item clickable v-ripple :disable="favoriteScripts.length === 0">
-      <q-item-section side>
-        <q-icon size="xs" name="star" />
-      </q-item-section>
-      <q-item-section>Run Favorited Script</q-item-section>
-      <q-item-section side>
-        <q-icon name="keyboard_arrow_right" />
-      </q-item-section>
+    <q-separator spaced />
+    <!-- maintain -->
+    <q-item clickable>
+      <q-item-section avatar
+        ><q-icon name="system_update_alt"
+      /></q-item-section>
+      <q-item-section>Patches</q-item-section>
+      <q-item-section side><q-icon name="chevron_right" /></q-item-section>
       <q-menu auto-close anchor="top end" self="top start">
-        <q-list>
-          <q-item
-            v-for="script in favoriteScripts"
-            :key="script.value"
-            dense
-            clickable
-            v-close-popup
-            @click="showRunScript(agent, script.value)"
-          >
-            <q-item-section>{{ script.label }}</q-item-section>
+        <q-list dense>
+          <q-item clickable @click="runPatchStatusScan(agent)">
+            <q-item-section>Scan for updates</q-item-section>
+          </q-item>
+          <q-item clickable @click="installPatches(agent)">
+            <q-item-section>Install approved updates now</q-item-section>
           </q-item>
         </q-list>
       </q-menu>
     </q-item>
-
-    <q-item
-      clickable
-      v-close-popup
-      @click="runRemoteBackground(agent.agent_id, agent.plat)"
-    >
-      <q-item-section side>
-        <q-icon size="xs" name="terminal" />
-      </q-item-section>
-      <q-item-section>Remote Background</q-item-section>
-    </q-item>
-
-    <!-- maintenance mode -->
-    <q-item clickable v-close-popup @click="toggleMaintenance(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="construction" />
-      </q-item-section>
-      <q-item-section>
-        {{
-          agent.maintenance_mode
-            ? "Disable Maintenance Mode"
-            : "Enable Maintenance Mode"
-        }}
-      </q-item-section>
-    </q-item>
-
-    <!-- patch management -->
-    <q-item clickable>
-      <q-item-section side>
-        <q-icon size="xs" name="system_update" />
-      </q-item-section>
-      <q-item-section>Patch Management</q-item-section>
-      <q-item-section side>
-        <q-icon name="keyboard_arrow_right" />
-      </q-item-section>
-
-      <q-menu auto-close anchor="top right" self="top left">
-        <q-list dense style="min-width: 100px">
-          <q-item clickable v-ripple @click="runPatchStatusScan(agent)">
-            <q-item-section>Run Patch Status Scan</q-item-section>
-          </q-item>
-          <q-item clickable v-ripple @click="installPatches(agent)">
-            <q-item-section>Install Patches Now</q-item-section>
-          </q-item>
-        </q-list>
-      </q-menu>
-    </q-item>
-
     <q-item clickable v-close-popup @click="runChecks(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="fas fa-check-double" />
-      </q-item-section>
-      <q-item-section>Run Checks</q-item-section>
+      <q-item-section avatar><q-icon name="fact_check" /></q-item-section>
+      <q-item-section>Run checks</q-item-section>
     </q-item>
-
-    <q-item clickable v-close-popup @click="wakeUp(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="offline_bolt" />
-      </q-item-section>
-      <q-item-section>Wake-Up (WoL)</q-item-section>
+    <q-item clickable v-close-popup @click="toggleMaintenance(agent)">
+      <q-item-section avatar><q-icon name="construction" /></q-item-section>
+      <q-item-section>{{
+        agent.maintenance_mode
+          ? "Turn off maintenance mode"
+          : "Turn on maintenance mode"
+      }}</q-item-section>
     </q-item>
-
-    <q-item clickable>
-      <q-item-section side>
-        <q-icon size="xs" name="power_settings_new" />
-      </q-item-section>
-      <q-item-section>Reboot</q-item-section>
-      <q-item-section side>
-        <q-icon name="keyboard_arrow_right" />
-      </q-item-section>
-
-      <q-menu auto-close anchor="top right" self="top left">
-        <q-list dense style="min-width: 100px">
-          <!-- reboot now -->
-          <q-item clickable v-ripple @click="rebootNow(agent)">
-            <q-item-section>Now</q-item-section>
-          </q-item>
-          <!-- reboot later -->
-          <q-item clickable v-ripple @click="showRebootLaterModal(agent)">
-            <q-item-section>Later</q-item-section>
-          </q-item>
-        </q-list>
-      </q-menu>
-    </q-item>
-
-    <q-item clickable v-close-popup @click="shutdown(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="power" />
-      </q-item-section>
-      <q-item-section>Shutdown</q-item-section>
-    </q-item>
-
     <q-item clickable v-close-popup @click="showPolicyAdd(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="policy" />
-      </q-item-section>
-      <q-item-section>Assign Automation Policy</q-item-section>
+      <q-item-section avatar><q-icon name="policy" /></q-item-section>
+      <q-item-section>Assign automation policy</q-item-section>
     </q-item>
-
     <q-item
-      clickable
       v-if="
         $integrations &&
         $integrations.agentMenuIntegrations &&
         $integrations.agentMenuIntegrations.length > 0
       "
+      clickable
     >
-      <q-item-section side>
-        <q-icon size="xs" name="analytics" />
-      </q-item-section>
+      <q-item-section avatar><q-icon name="analytics" /></q-item-section>
       <q-item-section>Reporting</q-item-section>
-      <q-item-section side>
-        <q-icon name="keyboard_arrow_right" />
-      </q-item-section>
+      <q-item-section side><q-icon name="chevron_right" /></q-item-section>
       <integrations-context-menu type="agent" :id="agent.agent_id" />
     </q-item>
+    <q-item clickable v-close-popup @click="showPendingActionsModal(agent)">
+      <q-item-section avatar><q-icon name="pending_actions" /></q-item-section>
+      <q-item-section>Pending actions</q-item-section>
+    </q-item>
+    <q-item clickable v-close-popup @click="showEditAgent(agent.agent_id)">
+      <q-item-section avatar><q-icon name="edit" /></q-item-section>
+      <q-item-section>Edit agent</q-item-section>
+    </q-item>
 
+    <q-separator spaced />
+    <!-- power -->
+    <q-item clickable v-close-popup @click="wakeUp(agent)">
+      <q-item-section avatar><q-icon name="bolt" /></q-item-section>
+      <q-item-section>Wake up (WoL)</q-item-section>
+    </q-item>
+    <q-item clickable>
+      <q-item-section avatar><q-icon name="restart_alt" /></q-item-section>
+      <q-item-section>Reboot</q-item-section>
+      <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+      <q-menu auto-close anchor="top end" self="top start">
+        <q-list dense>
+          <q-item clickable @click="rebootNow(agent)">
+            <q-item-section>Now</q-item-section>
+          </q-item>
+          <q-item clickable @click="showRebootLaterModal(agent)">
+            <q-item-section>Later…</q-item-section>
+          </q-item>
+        </q-list>
+      </q-menu>
+    </q-item>
+    <q-item clickable v-close-popup @click="shutdown(agent)">
+      <q-item-section avatar
+        ><q-icon name="power_settings_new"
+      /></q-item-section>
+      <q-item-section>Shut down</q-item-section>
+    </q-item>
+
+    <q-separator spaced />
+    <!-- repair and remove -->
     <q-item clickable v-close-popup @click="showAgentRecovery(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="fas fa-first-aid" />
-      </q-item-section>
-      <q-item-section>Agent Recovery</q-item-section>
+      <q-item-section avatar><q-icon name="healing" /></q-item-section>
+      <q-item-section>Agent recovery</q-item-section>
     </q-item>
-
-    <q-item clickable v-close-popup @click="pingAgent(agent)">
-      <q-item-section side>
-        <q-icon size="xs" name="delete" />
-      </q-item-section>
-      <q-item-section>Remove Agent</q-item-section>
-    </q-item>
-
-    <q-separator />
-    <q-item clickable v-close-popup>
-      <q-item-section>Close</q-item-section>
+    <q-item
+      clickable
+      v-close-popup
+      class="text-negative"
+      @click="pingAgent(agent)"
+    >
+      <q-item-section avatar
+        ><q-icon name="delete_outline" color="negative"
+      /></q-item-section>
+      <q-item-section>Remove agent</q-item-section>
     </q-item>
   </q-list>
 </template>
