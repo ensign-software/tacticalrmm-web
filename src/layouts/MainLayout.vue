@@ -1,6 +1,9 @@
 <template>
-  <q-layout view="hHh lpR fFf">
-    <q-header elevated class="bg-grey-9 text-white">
+  <q-layout :view="fleetChrome ? 'lHh lpR fFf' : 'hHh lpR fFf'">
+    <q-header
+      :elevated="!fleetChrome"
+      :class="fleetChrome ? 'fleet-header' : 'bg-grey-9 text-white'"
+    >
       <q-banner
         v-if="needRefresh"
         inline-actions
@@ -42,13 +45,14 @@
           @click="$store.dispatch('reload')"
         />
       </q-banner>
-      <q-toolbar>
+      <FleetTopBar v-if="fleetChrome" @toggle-menu="drawer = !drawer" />
+      <q-toolbar v-else>
         <q-btn
           dense
           flat
           @click="$store.dispatch('refreshDashboard')"
           icon="refresh"
-          v-if="$route.name === 'Dashboard'"
+          v-if="$route.name === 'ClassicDashboard'"
         />
         <q-btn
           v-else
@@ -211,6 +215,17 @@
         </q-btn-dropdown>
       </q-toolbar>
     </q-header>
+    <q-drawer
+      v-if="fleetChrome"
+      v-model="drawer"
+      show-if-above
+      side="left"
+      :width="232"
+      :breakpoint="1023"
+      class="fleet-drawer"
+    >
+      <FleetSidebar />
+    </q-drawer>
     <q-page-container>
       <router-view />
     </q-page-container>
@@ -235,8 +250,17 @@ import { checkWebTermPerms, openWebTerminal } from "@/api/core";
 import AlertsIcon from "@/components/AlertsIcon.vue";
 import UserPreferences from "@/components/modals/coresettings/UserPreferences.vue";
 import ResetPass from "@/components/accounts/ResetPass.vue";
+import FleetTopBar from "@/core/fleet/FleetTopBar.vue";
+import FleetSidebar from "@/core/fleet/FleetSidebar.vue";
+import { useRoute } from "vue-router";
+import "@/core/fleet/fleet.scss";
 
 const store = useStore();
+const route = useRoute();
+
+// pages that use the fleet layout: sidebar and slim top bar
+const fleetChrome = computed(() => Boolean(route.meta.fleet));
+const drawer = ref(false);
 const $q = useQuasar();
 
 const {

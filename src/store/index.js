@@ -23,6 +23,8 @@ export default function () {
         agentDblClickAction: "",
         agentUrlAction: null,
         defaultAgentTblTab: null,
+        // the fleet view filters by type in the browser, so it loads every type
+        agentTableAllTypes: false,
         clientTreeSort: "alphafail",
         clientTreeSplitter: 20,
         noCodeSign: false,
@@ -106,6 +108,9 @@ export default function () {
       },
       SET_URL_ACTION(state, action) {
         state.agentUrlAction = action;
+      },
+      SET_AGENT_TABLE_ALL_TYPES(state, val) {
+        state.agentTableAllTypes = val;
       },
       SET_DEFAULT_AGENT_TBL_TAB(state, tab) {
         state.defaultAgentTblTab = tab;
@@ -199,7 +204,7 @@ export default function () {
         commit("AGENT_TABLE_LOADING", true);
 
         let localParams = null;
-        if (state.defaultAgentTblTab !== "mixed") {
+        if (!state.agentTableAllTypes && state.defaultAgentTblTab !== "mixed") {
           if (localParams)
             localParams += `&monitoring_type=${state.defaultAgentTblTab}`;
           else localParams = `?monitoring_type=${state.defaultAgentTblTab}`;

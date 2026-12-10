@@ -12,11 +12,21 @@ const routes = [
         component: () => import("@/views/AgentView.vue"),
         meta: {
           requireAuth: true,
+          fleet: true,
         },
       },
       {
         path: "",
         name: "Dashboard",
+        component: () => import("@/core/fleet/FleetView.vue"),
+        meta: {
+          requireAuth: true,
+          fleet: true,
+        },
+      },
+      {
+        path: "classic",
+        name: "ClassicDashboard",
         component: () => import("@/views/DashboardView.vue"),
         meta: {
           requireAuth: true,
