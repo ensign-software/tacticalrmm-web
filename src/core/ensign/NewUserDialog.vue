@@ -121,6 +121,7 @@
           ref="companyRef"
           @focus="selectAll"
           @click="selectAll"
+          @popup-show="selectAll"
           :hint="companyHint"
         >
           <template #option="scope">
@@ -234,6 +235,8 @@ const USERNAME = /^[A-Za-z0-9][A-Za-z0-9&._-]{0,19}$/;
 interface Company {
   name: string;
   group?: string;
+  // the company's domain group on its folder: new users get it as their primary group
+  adGroup?: string | null;
   z: string;
   accounts: string[] | null;
   stem: string;
@@ -322,10 +325,11 @@ const companyOptions = computed(() => {
 // typing after a click replaces the company, rather than landing mid-name (Safari)
 const companyRef = ref<{ $el: HTMLElement } | null>(null);
 function selectAll() {
+  // after the select has finished its own focus and caret handling (Chrome resets a selection made sooner)
   setTimeout(() => {
     const input = companyRef.value?.$el.querySelector("input");
     if (input) input.select();
-  });
+  }, 50);
 }
 function filterCompanies(val: string, update: (fn: () => void) => void) {
   update(() => {
@@ -336,9 +340,10 @@ const companyHint = computed(() => {
   if (loadingCompanies.value) return "Reading the company folders…";
   const c = company.value;
   if (!c) return vdi.value ? `${companies.value.length} companies` : "";
-  return c.accounts?.length
+  const who = c.accounts?.length
     ? `Existing: ${c.accounts.join(", ")}`
     : "No named accounts on this folder";
+  return c.adGroup ? `${who} · group ${c.adGroup}` : who;
 });
 
 const username = ref("");
@@ -414,6 +419,7 @@ async function create() {
     }>(dcId, SCRIPT_CREATE, {
       username: username.value,
       password: password.value,
+      group: c.adGroup ?? null,
     });
     if (!r.ok) {
       error.value = r.error;
@@ -428,7 +434,9 @@ async function create() {
       grantError: "",
       pending: false,
     };
-    await grant();
+    // the company group already has the folder; otherwise give the account the folder itself
+    if (c.adGroup) result.value.granted = true;
+    else await grant();
   } catch (e) {
     error.value = String(e);
   } finally {
