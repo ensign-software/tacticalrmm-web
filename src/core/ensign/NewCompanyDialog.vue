@@ -104,11 +104,30 @@
                   v-model="trades"
                   dense
                   :val="t.name"
-                  :label="t.mb ? `${t.name} (${t.mb} MB)` : t.name"
+                  :label="
+                    t.mb
+                      ? `${tradeLabel(t.name)} (${t.mb} MB)`
+                      : tradeLabel(t.name)
+                  "
                   :disable="!!t.why"
                 >
                   <q-tooltip v-if="t.why">{{ t.why }}</q-tooltip>
                 </q-checkbox>
+                <q-option-group
+                  v-if="t.variants?.length && trades.includes(t.name)"
+                  v-model="variants[t.name]"
+                  class="q-ml-md"
+                  type="radio"
+                  dense
+                  inline
+                  :aria-label="`${tradeLabel(t.name)} data`"
+                  :options="
+                    t.variants.map((v) => ({
+                      label: variantLabel(v),
+                      value: v,
+                    }))
+                  "
+                />
               </div>
             </div>
             <div class="text-caption text-grey q-mt-xs">
@@ -272,10 +291,34 @@ const COMMON = PRODUCTS.filter(
 );
 
 // the products a trade folder normally carries the support number on
-function productsFor(trade: string): string[] {
+function productsFor(trade: string, variant?: string): string[] {
   const qs = trade.match(/^(.*)QS$/);
-  const wanted = qs ? [`${qs[1]} QS`] : [trade, `${trade} Take-Off (PDF)`];
+  // EES (Estimating) takes its products from the Data_Elec / Data_Mech choice
+  const base =
+    trade === "Estimating"
+      ? variant === "Data_Elec"
+        ? "Electrical"
+        : variant === "Data_Mech"
+          ? "Mechanical"
+          : ""
+      : trade;
+  const wanted = qs
+    ? [`${qs[1]} QS`]
+    : base
+      ? [base, `${base} Take-Off (PDF)`]
+      : [];
   return wanted.filter((p) => PRODUCTS.includes(p));
+}
+// how a template folder or a Data_* variant is shown
+function tradeLabel(name: string) {
+  return name === "Estimating" ? "Estimating (EES)" : name;
+}
+function variantLabel(v: string) {
+  const short = v.replace(/^Data_/, "");
+  return (
+    { Elec: "Electrical", Mech: "Mechanical", BO: "BO", Manu: "Manu" }[short] ??
+    short
+  );
 }
 
 interface Templates {
@@ -284,7 +327,7 @@ interface Templates {
   ensign: boolean;
   sqlce: boolean;
   freeGB: number;
-  trades: { name: string; misc: boolean; mb: number }[];
+  trades: { name: string; misc: boolean; mb: number; variants?: string[] }[];
   error?: string;
 }
 
@@ -387,6 +430,8 @@ function companyRule(v: string) {
 }
 
 const trades = ref<string[]>([]);
+// trade -> the Data_* folder copied in as Data (Estimating, Ductwork)
+const variants = ref<Record<string, string>>({});
 const products = ref<string[]>([]);
 const showAllProducts = ref(false);
 const visibleProducts = computed(() => {
@@ -399,12 +444,31 @@ watch(trades, (now, before) => {
   const added = now.filter((t) => !(before ?? []).includes(t));
   const removed = (before ?? []).filter((t) => !now.includes(t));
   let next = [...products.value];
-  for (const t of removed)
-    next = next.filter((p) => !productsFor(t).includes(p));
+  for (const t of removed) {
+    next = next.filter((p) => !productsFor(t, variants.value[t]).includes(p));
+    delete variants.value[t];
+  }
   for (const t of added)
-    for (const p of productsFor(t)) if (!next.includes(p)) next.push(p);
+    for (const p of productsFor(t, variants.value[t]))
+      if (!next.includes(p)) next.push(p);
   products.value = next;
 });
+// choosing EES Electrical or Mechanical swaps the products it ticked
+// (watch a copy: with a deep watch on the object itself, "before" and "now" are the same object)
+watch(
+  () => ({ ...variants.value }),
+  (now: Record<string, string>, before: Record<string, string>) => {
+    let next = [...products.value];
+    for (const t of Object.keys(before))
+      if (before[t] !== now[t])
+        next = next.filter((p) => !productsFor(t, before[t]).includes(p));
+    for (const t of Object.keys(now))
+      if (before[t] !== now[t])
+        for (const p of productsFor(t, now[t]))
+          if (!next.includes(p)) next.push(p);
+    products.value = next;
+  },
+);
 
 const spaceText = computed(() => {
   const t = templates.value;
@@ -436,7 +500,9 @@ const canCreate = computed(
     trades.value.length > 0 &&
     tradeOptions.value
       .filter((t) => trades.value.includes(t.name))
-      .every((t) => !t.why) &&
+      .every(
+        (t) => !t.why && (!t.variants?.length || !!variants.value[t.name]),
+      ) &&
     /^\d{1,10}$/.test(supportNumber.value) &&
     products.value.length > 0 &&
     /^[A-Za-z0-9][A-Za-z0-9&._-]{0,17}$/.test(stem.value),
@@ -461,7 +527,10 @@ const steps = computed(() => {
     { key: "group", label: "Company group" },
     { key: "folder", label: "Company folder, locked to the group" },
     { key: "skeleton", label: "Folder skeleton" },
-    ...trades.value.map((t) => ({ key: `trade:${t}`, label: `${t} data` })),
+    ...trades.value.map((t) => ({
+      key: `trade:${t}`,
+      label: `${tradeLabel(t)}${variants.value[t] ? ` (${variantLabel(variants.value[t])})` : ""} data`,
+    })),
     { key: "support number", label: "Support number" },
   ];
   // one share per company where the VDI's Z: base is just a server
@@ -562,6 +631,7 @@ async function create() {
       group: g.group,
       netbios: g.netbios || netbios.value,
       trades: trades.value,
+      variants: { ...variants.value },
       products: products.value,
       supportNumber: supportNumber.value,
     });
