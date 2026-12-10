@@ -313,6 +313,10 @@ export default defineComponent({
   emits: [...useDialogPluginComponent.emits],
   props: {
     mode: !String,
+    // optional: open with these agents already chosen as the target
+    agents: { type: Array, default: () => [] },
+    // optional: the platform those agents share, when they all share one
+    osType: { type: String, default: null },
   },
   setup(props) {
     const shellOptions = computed(() => {
@@ -364,11 +368,11 @@ export default defineComponent({
     // bulk action logic
     const state = reactive({
       mode: props.mode,
-      target: "client",
+      target: props.agents.length ? "agents" : "client",
       monType: "all",
-      osType: "windows",
+      osType: props.osType || "windows",
       cmd: "",
-      shell: "cmd",
+      shell: props.osType && props.osType !== "windows" ? "/bin/bash" : "cmd",
       custom_shell: null,
       custom_field: null,
       collector_all_output: false,
@@ -397,6 +401,7 @@ export default defineComponent({
     );
 
     plat.value = state.osType;
+    if (props.agents.length) agents.value = [...props.agents];
 
     watch(
       () => state.osType,
