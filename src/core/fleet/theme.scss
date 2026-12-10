@@ -1,0 +1,223 @@
+// The fleet theme for everything Quasar draws outside the fleet page itself:
+// menus, dialogs, tabs, tables, fields, tooltips. It applies while
+// body.fleet-ui is set (by the router, for routes that opt in), so the classic
+// dashboard keeps Tactical's own look. Colours come from fleet.scss.
+
+body.fleet-ui {
+  font-family: var(--fleet-sans);
+  --q-primary: var(--fleet-accent);
+  --q-dark: var(--fleet-surface);
+  --q-dark-page: var(--fleet-bg);
+
+  &.body--light {
+    background: var(--fleet-bg);
+  }
+
+  // ---- buttons ----------------------------------------------------------
+  .q-btn {
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: 500;
+  }
+  .q-btn:not(.q-btn--round):not(.q-btn--rounded) {
+    border-radius: 6px;
+  }
+  .q-btn--outline::before {
+    border-color: var(--fleet-border);
+  }
+  // the main action in a dialog: solid and neutral, as on the fleet page
+  .q-btn.bg-primary {
+    background: var(--fleet-text) !important;
+    color: var(--fleet-bg) !important;
+  }
+
+  // ---- menus and dropdowns ----------------------------------------------
+  .q-menu {
+    background: var(--fleet-surface);
+    color: var(--fleet-text);
+    border: 1px solid var(--fleet-border);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    padding: 4px;
+    font-size: 14px;
+
+    .q-list {
+      padding: 0;
+    }
+    .q-item {
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .q-item:hover,
+    .q-item.q-manual-focusable--focused,
+    .q-item--active {
+      background: var(--fleet-raise);
+      color: var(--fleet-text);
+    }
+    // Quasar paints its own hover layer; ours replaces it
+    .q-focus-helper {
+      display: none;
+    }
+    .q-item__section--avatar {
+      min-width: 26px;
+      padding-right: 8px;
+      color: var(--fleet-muted);
+    }
+    .q-item__section--side:not(.q-item__section--avatar) {
+      color: var(--fleet-muted);
+      padding-left: 16px;
+    }
+    .q-item .q-icon {
+      font-size: 18px;
+    }
+    .q-item.text-negative .q-icon,
+    .q-item.text-negative {
+      color: var(--fleet-negative) !important;
+    }
+    .q-item--disabled {
+      opacity: 0.45 !important;
+    }
+    .q-item__label--header {
+      padding: 8px 10px 4px;
+      font-size: 12px;
+      color: var(--fleet-muted);
+    }
+    .q-separator {
+      background: var(--fleet-border);
+    }
+    .q-separator--spaced {
+      margin: 4px 0;
+    }
+  }
+
+  // ---- dialogs ----------------------------------------------------------
+  .q-dialog__backdrop {
+    background: rgba(0, 0, 0, 0.55);
+  }
+  .q-dialog .q-card {
+    background: var(--fleet-bg);
+    color: var(--fleet-text);
+    border: 1px solid var(--fleet-border);
+    border-radius: 12px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+  }
+  .q-dialog__inner--maximized .q-card {
+    border-radius: 0;
+    border: 0;
+  }
+  // the title bar most of Tactical's dialogs start with
+  .q-dialog .q-card > .q-bar,
+  .q-dialog .q-card > form > .q-bar {
+    height: 52px;
+    padding: 0 12px 0 20px;
+    background: transparent;
+    color: var(--fleet-text);
+    font-size: 16px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--fleet-border);
+  }
+  .q-dialog .q-card .text-h6 {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+  .q-dialog .q-card__section--vert {
+    padding: 16px 20px;
+  }
+  .q-dialog .q-card__actions {
+    padding: 12px 20px;
+    border-top: 1px solid var(--fleet-border);
+  }
+
+  // ---- fields -----------------------------------------------------------
+  .q-field--outlined .q-field__control {
+    border-radius: 6px;
+  }
+  .q-field--outlined .q-field__control::before {
+    border-color: var(--fleet-border);
+  }
+  .q-field--outlined:hover .q-field__control::before {
+    border-color: var(--fleet-muted);
+  }
+  .q-field__label,
+  .q-field__marginal {
+    color: var(--fleet-muted);
+  }
+  .q-field__native,
+  .q-field__input {
+    color: var(--fleet-text);
+  }
+  .q-radio__label,
+  .q-checkbox__label {
+    font-size: 14px;
+  }
+
+  // ---- tabs -------------------------------------------------------------
+  .q-tab {
+    text-transform: none;
+    min-height: 40px;
+  }
+  .q-tab__label {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: normal;
+  }
+  .q-tab__icon {
+    font-size: 18px;
+  }
+  .q-tabs.text-grey .q-tab:not(.q-tab--active) {
+    color: var(--fleet-muted);
+  }
+
+  // ---- tables -----------------------------------------------------------
+  .q-table__card,
+  .q-table__container {
+    background: transparent;
+    color: var(--fleet-text);
+  }
+  .table-bgcolor-dark,
+  .table-bgcolor {
+    .q-table__top,
+    .q-table__bottom,
+    thead tr:first-child th {
+      background-color: var(--fleet-bg);
+    }
+  }
+  .q-table thead th {
+    color: var(--fleet-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .q-table thead tr,
+  .q-table tbody td,
+  .q-table__bottom {
+    border-color: var(--fleet-border);
+  }
+  .q-table__bottom {
+    color: var(--fleet-muted);
+  }
+  .highlight-dark {
+    background-color: var(--fleet-active);
+  }
+  .highlight {
+    background-color: var(--fleet-active);
+  }
+
+  // ---- bits -------------------------------------------------------------
+  .q-separator--dark,
+  .q-separator {
+    background: var(--fleet-border);
+  }
+  .q-tooltip {
+    background: var(--fleet-raise);
+    color: var(--fleet-text);
+    border: 1px solid var(--fleet-border);
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .q-bar--dark {
+    background: transparent;
+  }
+}

@@ -56,6 +56,7 @@ const routes = [
     component: () => import("@/views/TakeControl.vue"),
     meta: {
       requireAuth: true,
+      fleetTheme: true,
     },
   },
   {
@@ -64,6 +65,7 @@ const routes = [
     component: () => import("@/views/WebVNC.vue"),
     meta: {
       requireAuth: true,
+      fleetTheme: true,
     },
   },
   {
@@ -72,6 +74,7 @@ const routes = [
     component: () => import("@/views/WebTerminal.vue"),
     meta: {
       requireAuth: true,
+      fleetTheme: true,
     },
   },
   {
@@ -80,6 +83,7 @@ const routes = [
     component: () => import("@/views/RemoteBackground.vue"),
     meta: {
       requireAuth: true,
+      fleetTheme: true,
     },
   },
   {

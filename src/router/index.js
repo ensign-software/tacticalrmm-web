@@ -55,5 +55,15 @@ export default function (/* { store } */) {
     }
   });
 
+  // the fleet theme styles menus and dialogs too, which live outside the
+  // page, so it is switched on the body for the routes that use it
+  Router.afterEach((to) => {
+    if (typeof document === "undefined") return;
+    document.body.classList.toggle(
+      "fleet-ui",
+      Boolean(to.meta.fleet || to.meta.fleetTheme),
+    );
+  });
+
   return Router;
 }

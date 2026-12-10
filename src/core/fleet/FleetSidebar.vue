@@ -11,24 +11,46 @@
       </span>
       <q-space />
       <q-icon name="unfold_more" size="xs" class="fleet-muted" />
-      <q-menu fit>
+      <q-menu :offset="[0, 6]" class="fleet-switcher">
         <q-list dense>
+          <q-item-label header>Switch client</q-item-label>
           <q-item clickable v-close-popup @click="selectAll">
+            <q-item-section avatar>
+              <q-icon v-if="!selectedTree" name="check" />
+            </q-item-section>
             <q-item-section>All clients</q-item-section>
+            <q-item-section side class="fleet-mono">{{
+              totalAgents
+            }}</q-item-section>
           </q-item>
-          <q-separator />
+          <q-separator spaced />
           <q-item
             v-for="client in tree"
             :key="client.raw"
             clickable
             v-close-popup
-            :active="selectedTree === client.raw"
             @click="select(client.raw)"
           >
-            <q-item-section>{{ client.label }}</q-item-section>
+            <q-item-section avatar>
+              <q-icon v-if="selectedClient?.raw === client.raw" name="check" />
+            </q-item-section>
+            <q-item-section>
+              <q-item-label>{{ client.label }}</q-item-label>
+              <q-item-label caption
+                >{{ client.children.length }}
+                {{
+                  client.children.length === 1 ? "site" : "sites"
+                }}</q-item-label
+              >
+            </q-item-section>
             <q-item-section side class="fleet-mono">{{
               client.client.agent_count
             }}</q-item-section>
+          </q-item>
+          <q-separator spaced />
+          <q-item clickable v-close-popup @click="addClient">
+            <q-item-section avatar><q-icon name="add" /></q-item-section>
+            <q-item-section>Add client</q-item-section>
           </q-item>
         </q-list>
       </q-menu>

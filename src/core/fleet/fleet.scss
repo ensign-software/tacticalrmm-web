@@ -599,3 +599,7 @@ body.body--dark {
     color: var(--fleet-text);
   }
 }
+
+.q-menu.fleet-switcher {
+  min-width: 260px !important;
+}

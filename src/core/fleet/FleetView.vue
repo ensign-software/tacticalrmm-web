@@ -381,7 +381,6 @@ import {
   parseFilter,
   type Availability,
 } from "./agentFilter";
-import "./fleet.scss";
 
 const store = useStore();
 const $q = useQuasar();

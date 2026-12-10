@@ -262,7 +262,6 @@ import ResetPass from "@/components/accounts/ResetPass.vue";
 import FleetTopBar from "@/core/fleet/FleetTopBar.vue";
 import FleetSidebar from "@/core/fleet/FleetSidebar.vue";
 import { useRoute } from "vue-router";
-import "@/core/fleet/fleet.scss";
 
 const store = useStore();
 const route = useRoute();
