@@ -96,7 +96,7 @@
           <q-menu context-menu>
             <AgentActionMenu :agent="props.row" />
           </q-menu>
-          <q-td>
+          <q-td key="smsalert" :props="props">
             <q-checkbox
               v-if="
                 props.row.alert_template &&
@@ -123,7 +123,7 @@
               <q-tooltip>{{ sms_overdue_text }}</q-tooltip>
             </q-checkbox>
           </q-td>
-          <q-td>
+          <q-td key="emailalert" :props="props">
             <q-checkbox
               v-if="
                 props.row.alert_template &&
@@ -150,7 +150,7 @@
               <q-tooltip>{{ email_overdue_text }}</q-tooltip>
             </q-checkbox>
           </q-td>
-          <q-td>
+          <q-td key="dashboardalert" :props="props">
             <q-checkbox
               v-if="
                 props.row.alert_template &&
@@ -306,7 +306,7 @@
             </q-icon>
           </q-td>
           <!-- needs reboot -->
-          <q-td key="needsreboot">
+          <q-td key="needs_reboot" :props="props">
             <q-icon
               v-if="props.row.needs_reboot"
               name="fas fa-power-off"
@@ -315,7 +315,7 @@
               <q-tooltip>Reboot required</q-tooltip>
             </q-icon>
           </q-td>
-          <q-td key="agentstatus">
+          <q-td key="agentstatus" :props="props">
             <q-icon
               v-if="props.row.status === 'overdue'"
               name="fas fa-signal"
@@ -346,6 +346,22 @@
           }}</q-td>
           <q-td key="boot_time" :props="props">{{
             bootTime(props.row.boot_time)
+          }}</q-td>
+          <!-- optional columns, hidden unless chosen in the column menu -->
+          <q-td key="version" :props="props">{{ props.row.version }}</q-td>
+          <q-td key="operating_system" :props="props">{{
+            props.row.operating_system
+          }}</q-td>
+          <q-td key="public_ip" :props="props">{{ props.row.public_ip }}</q-td>
+          <q-td key="local_ips" :props="props">{{ props.row.local_ips }}</q-td>
+          <q-td key="make_model" :props="props">{{
+            props.row.make_model
+          }}</q-td>
+          <q-td key="serial_number" :props="props">{{
+            props.row.serial_number
+          }}</q-td>
+          <q-td key="cpu_model" :props="props">{{
+            formatList(props.row.cpu_model)
           }}</q-td>
         </q-tr>
       </template>
@@ -385,6 +401,9 @@ export default {
     };
   },
   methods: {
+    formatList(val) {
+      return Array.isArray(val) ? val.join(", ") : val;
+    },
     filterTable(rows, terms, cols, cellValue) {
       const hiddenFields = [
         "version",
@@ -401,7 +420,12 @@ export default {
       // quasar filter only does visible columns so this is a hack to add hidden columns we want to filter
       // originally I was modifying cols directly but this led to phantom colum so doing it this way now
       // https://github.com/amidaware/tacticalrmm/issues/1264
-      const allColumns = [...cols, ...hiddenFields.map((field) => ({ field }))];
+      // search every column, not just the visible ones, so hiding a column in
+      // the column menu doesn't stop the search box from matching it
+      const allColumns = [
+        ...this.columns,
+        ...hiddenFields.map((field) => ({ field })),
+      ];
 
       const lowerTerms = terms ? terms.toLowerCase() : "";
       let advancedFilter = false;

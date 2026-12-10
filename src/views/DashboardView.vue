@@ -277,6 +277,36 @@
                     round
                     dense
                     flat
+                    icon="view_column"
+                    aria-label="Choose columns"
+                    :color="isCustomColumns ? 'green' : ''"
+                  >
+                    <q-menu>
+                      <q-list dense style="min-width: 220px">
+                        <q-item-label header>Agent Table Columns</q-item-label>
+                        <q-option-group
+                          class="q-px-sm"
+                          :model-value="visibleColumns"
+                          @update:model-value="setVisibleColumns"
+                          :options="columnOptions"
+                          type="checkbox"
+                          dense
+                        />
+                      </q-list>
+                      <div class="row no-wrap q-pa-md">
+                        <q-space />
+                        <q-btn
+                          label="Reset to default"
+                          :disable="!isCustomColumns"
+                          @click="resetColumns"
+                        />
+                      </div>
+                    </q-menu>
+                  </q-btn>
+                  <q-btn
+                    round
+                    dense
+                    flat
                     icon="filter_alt"
                     :color="isFilteringTable ? 'green' : ''"
                   >
@@ -456,6 +486,17 @@ import IntegrationsContextMenu from "@/components/ui/IntegrationsContextMenu.vue
 
 import { removeClient, removeSite } from "@/api/clients";
 
+const COLUMNS_STORAGE_KEY = "agent_table_columns";
+
+function readStoredColumns() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(COLUMNS_STORAGE_KEY));
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    return [];
+  }
+}
+
 export default {
   name: "DashboardView",
   components: {
@@ -492,32 +533,36 @@ export default {
       columns: [
         {
           name: "smsalert",
+          label: "SMS Alert",
           align: "left",
         },
         {
           name: "emailalert",
+          label: "Email Alert",
           align: "left",
         },
         {
           name: "dashboardalert",
+          label: "Dashboard Alert",
           align: "left",
         },
         {
           name: "plat",
-          label: "",
+          label: "Platform",
           field: "plat",
           sortable: true,
           align: "left",
         },
         {
           name: "mon-type",
-          label: "",
+          label: "Monitoring Type",
           field: "monitoring_type",
           sortable: true,
           align: "left",
         },
         {
           name: "checks-status",
+          label: "Checks Status",
           align: "left",
           field: "checks",
           sortable: true,
@@ -567,24 +612,28 @@ export default {
         },
         {
           name: "patchespending",
+          label: "Patches Pending",
           field: "has_patches_pending",
           align: "left",
           sortable: true,
         },
         {
           name: "pendingactions",
+          label: "Pending Actions",
           field: "pending_actions_count",
           align: "left",
           sortable: true,
         },
         {
           name: "needs_reboot",
+          label: "Reboot Required",
           field: "needs_reboot",
           align: "left",
           sortable: true,
         },
         {
           name: "agentstatus",
+          label: "Agent Status",
           field: "status",
           align: "left",
           sort: (a, b) => {
@@ -611,8 +660,58 @@ export default {
           sortable: true,
           align: "left",
         },
+        {
+          name: "version",
+          label: "Agent Version",
+          field: "version",
+          sortable: true,
+          align: "left",
+        },
+        {
+          name: "operating_system",
+          label: "Operating System",
+          field: "operating_system",
+          sortable: true,
+          align: "left",
+        },
+        {
+          name: "public_ip",
+          label: "Public IP",
+          field: "public_ip",
+          sortable: true,
+          align: "left",
+        },
+        {
+          name: "local_ips",
+          label: "LAN IPs",
+          field: "local_ips",
+          sortable: true,
+          align: "left",
+        },
+        {
+          name: "make_model",
+          label: "Make/Model",
+          field: "make_model",
+          sortable: true,
+          align: "left",
+        },
+        {
+          name: "serial_number",
+          label: "Serial Number",
+          field: "serial_number",
+          sortable: true,
+          align: "left",
+        },
+        {
+          name: "cpu_model",
+          label: "CPU",
+          field: "cpu_model",
+          sortable: true,
+          align: "left",
+        },
       ],
-      visibleColumns: [
+      chosenColumns: readStoredColumns(),
+      defaultVisibleColumns: [
         "smsalert",
         "plat",
         "mon-type",
@@ -646,6 +745,14 @@ export default {
     },
   },
   methods: {
+    setVisibleColumns(names) {
+      this.chosenColumns = names;
+      localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(names));
+    },
+    resetColumns() {
+      this.chosenColumns = [];
+      localStorage.removeItem(COLUMNS_STORAGE_KEY);
+    },
     getTree() {
       this.$store.dispatch("loadTree");
     },
@@ -855,6 +962,20 @@ export default {
     },
   },
   computed: {
+    visibleColumns() {
+      const valid = this.chosenColumns.filter((name) =>
+        this.columns.some((col) => col.name === name),
+      );
+      return valid.length ? valid : this.defaultVisibleColumns;
+    },
+    columnOptions() {
+      return this.columns
+        .filter((col) => col.label)
+        .map((col) => ({ label: col.label, value: col.name }));
+    },
+    isCustomColumns() {
+      return this.chosenColumns.length > 0;
+    },
     ...mapState({
       clientsTree: (state) => state.tree,
       treeReady: (state) => state.treeReady,
