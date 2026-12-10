@@ -17,82 +17,61 @@
     :loading="loading"
   >
     <template v-slot:top>
-      <div class="q-gutter-md flex flex-center items-center">
+      <div class="row items-center no-wrap full-width process-toolbar">
         <q-btn
-          v-if="isPolling"
+          outline
           dense
-          flat
-          push
-          @click="stopPoll"
-          icon="stop"
-          label="Stop Live Refresh"
+          no-caps
+          class="q-px-sm"
+          :icon="isPolling ? 'pause' : 'play_arrow'"
+          :label="isPolling ? 'Pause' : 'Resume'"
+          @click="isPolling ? stopPoll() : startPoll()"
         />
-        <q-btn
-          v-else
-          dense
-          flat
-          push
-          @click="startPoll"
-          icon="play_arrow"
-          label="Resume Live Refresh"
-        />
-
-        <div class="flex flex-center q-ml-md">
-          <q-icon name="fas fa-microchip" class="q-mr-xs" />
-          <div class="text-caption q-mr-sm">
-            CPU Usage:
-            <span class="text-body1 text-weight-medium"
-              >{{ totalCpuUsage }}%</span
-            >
-          </div>
-
-          <q-icon name="fas fa-memory" class="q-mr-xs" />
-          <div class="text-caption">
-            RAM Usage:
-            <span class="text-body1 text-weight-medium"
-              >{{ bytes2Human(totalRamUsage) }}/{{ total_ram }} GB</span
-            >
-          </div>
+        <div class="process-stat">
+          <span class="process-stat__label">CPU</span>
+          <span class="process-stat__value">{{ totalCpuUsage }}%</span>
         </div>
-
-        <q-space />
-
-        <div class="q-pa-md q-gutter-sm">
+        <div class="process-stat">
+          <span class="process-stat__label">Memory</span>
+          <span class="process-stat__value"
+            >{{ bytes2Human(totalRamUsage) }}
+            <span class="process-stat__of">of {{ total_ram }} GB</span></span
+          >
+        </div>
+        <div class="process-stepper" role="group" aria-label="Refresh interval">
+          <span class="process-stat__label">Refresh every</span>
           <q-btn
-            :disable="pollInterval === 1"
+            flat
             dense
-            @click="pollIntervalChanged('subtract')"
-            push
+            round
+            size="sm"
             icon="remove"
-            size="sm"
-            color="grey"
+            aria-label="Refresh less often"
+            :disable="pollInterval === 1"
+            @click="pollIntervalChanged('subtract')"
           />
+          <span class="process-stepper__value">{{ pollInterval }}s</span>
           <q-btn
+            flat
             dense
-            push
-            icon="add"
+            round
             size="sm"
-            color="grey"
+            icon="add"
+            aria-label="Refresh more often"
             @click="pollIntervalChanged('add')"
           />
         </div>
-
-        <div class="text-overline">
-          <q-badge
-            align="middle"
-            size="sm"
-            class="text-h6"
-            color="blue"
-            :label="pollInterval"
-          />
-          Refresh interval (seconds)
-        </div>
-
         <q-space />
-
-        <q-input v-model="filter" outlined label="Search" dense clearable>
+        <q-input
+          v-model="filter"
+          outlined
+          dense
+          clearable
+          placeholder="Search processes"
+          class="process-search"
+        >
           <template v-slot:prepend>
-            <q-icon name="search" />
+            <q-icon name="search" size="xs" />
           </template>
         </q-input>
       </div>
@@ -106,13 +85,9 @@
               @click="killProcess(props.row.pid, props.row.name)"
             >
               <q-item-section side>
-                <q-icon name="fas fa-trash-alt" size="xs" />
+                <q-icon name="block" size="xs" />
               </q-item-section>
-              <q-item-section>End Process</q-item-section>
-            </q-item>
-            <q-separator />
-            <q-item clickable>
-              <q-item-section>Close</q-item-section>
+              <q-item-section>End process</q-item-section>
             </q-item>
           </q-list>
         </q-menu>
@@ -121,6 +96,18 @@
         <q-td>{{ bytes2Human(props.row.membytes) }}</q-td>
         <q-td>{{ props.row.username }}</q-td>
         <q-td>{{ props.row.pid }}</q-td>
+        <q-td class="text-right process-actions">
+          <q-btn
+            flat
+            dense
+            no-caps
+            size="sm"
+            label="End"
+            class="process-end"
+            :aria-label="`End ${props.row.name} (PID ${props.row.pid})`"
+            @click.stop="killProcess(props.row.pid, props.row.name)"
+          />
+        </q-td>
       </q-tr>
     </template>
   </q-table>
@@ -128,6 +115,7 @@
 
 <script>
 import { ref, computed, onMounted, onBeforeUnmount } from "vue";
+import { useQuasar } from "quasar";
 import {
   fetchAgent,
   fetchAgentProcesses,
@@ -150,7 +138,7 @@ const columns = [
     field: "cpu_percent",
     align: "left",
     sortable: true,
-    sort: (a, b) => parseFloat(b) < parseFloat(a),
+    sort: (a, b) => parseFloat(a) - parseFloat(b),
   },
   {
     name: "membytes",
@@ -173,6 +161,7 @@ const columns = [
     align: "left",
     sortable: true,
   },
+  { name: "actions", label: "", field: "pid", align: "right" },
 ];
 
 export default {
@@ -181,6 +170,7 @@ export default {
     agent_id: !String,
   },
   setup(props) {
+    const $q = useQuasar();
     // polling setup
     const pollInterval = ref(2);
     const poll = ref(null);
@@ -251,16 +241,23 @@ export default {
       loading.value = false;
     }
 
-    async function killProcess(pid) {
-      loading.value = true;
-      let result = "";
-      try {
-        result = await killAgentProcess(props.agent_id, pid);
-        notifySuccess(result);
-      } catch (e) {
-        console.error(error);
-      }
-      loading.value = false;
+    // ending a process is not undoable, so ask first and name it
+    function killProcess(pid, name) {
+      $q.dialog({
+        title: `End ${name}?`,
+        message: `Process ${pid} stops immediately. Anything unsaved in it is lost.`,
+        cancel: true,
+        ok: { label: "End process", color: "negative" },
+      }).onOk(async () => {
+        loading.value = true;
+        try {
+          notifySuccess(await killAgentProcess(props.agent_id, pid));
+          getProcesses();
+        } catch (e) {
+          console.error(e);
+        }
+        loading.value = false;
+      });
     }
 
     // lifecycle hooks
