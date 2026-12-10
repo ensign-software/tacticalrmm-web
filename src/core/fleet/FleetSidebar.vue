@@ -78,6 +78,12 @@
           /></q-item-section>
           <q-item-section>New user</q-item-section>
         </q-item>
+        <q-item v-if="hasNewUser" clickable @click="newCompany">
+          <q-item-section avatar
+            ><q-icon name="domain_add" size="xs"
+          /></q-item-section>
+          <q-item-section>New company</q-item-section>
+        </q-item>
       </q-list>
       <FileBar sidebar class="fleet-side__nav" />
 
@@ -240,6 +246,7 @@ import UserPreferences from "@/components/modals/coresettings/UserPreferences.vu
 import ResetPass from "@/components/accounts/ResetPass.vue";
 import ClientSiteMenu from "./ClientSiteMenu.vue";
 import NewUserDialog from "@/core/ensign/NewUserDialog.vue";
+import NewCompanyDialog from "@/core/ensign/NewCompanyDialog.vue";
 import { loadVdis } from "@/core/ensign/vdis";
 
 interface SiteNode {
@@ -336,6 +343,9 @@ const hasNewUser = ref(false);
 onMounted(async () => {
   hasNewUser.value = (await loadVdis()).length > 0;
 });
+function newCompany() {
+  $q.dialog({ component: NewCompanyDialog });
+}
 function newUser() {
   $q.dialog({ component: NewUserDialog });
 }

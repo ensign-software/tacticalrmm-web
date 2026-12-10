@@ -7,6 +7,9 @@ import { runScript } from "@/api/agents";
 export const SCRIPT_LIST = "Ensign support - List companies";
 export const SCRIPT_CREATE = "Ensign support - Create user";
 export const SCRIPT_GRANT = "Ensign support - Grant company folder";
+export const SCRIPT_COMPANY_GROUP = "Ensign support - Create company group";
+export const SCRIPT_COMPANY_FOLDER = "Ensign support - Create company folder";
+export const SCRIPT_COMPANY_STATUS = "Ensign support - Company status";
 
 interface ScriptRow {
   id: number;

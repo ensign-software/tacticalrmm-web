@@ -228,6 +228,12 @@ import {
 } from "./supportScripts";
 
 defineEmits([...useDialogPluginComponent.emits]);
+// optional: open on a VDI and company (from the New company form), with a first username
+const props = defineProps<{
+  initialVdi?: string;
+  initialCompany?: string;
+  initialUsername?: string;
+}>();
 const { dialogRef, onDialogHide } = useDialogPluginComponent();
 
 const USERNAME = /^[A-Za-z0-9][A-Za-z0-9&._-]{0,19}$/;
@@ -275,6 +281,15 @@ const vdiKey = ref<string | null>(null);
 const vdi = computed(
   () => VDIS.value.find((v) => v.key === vdiKey.value) ?? null,
 );
+// preselect the VDI once its servers are known
+watch(vdiOptions, (opts) => {
+  if (
+    props.initialVdi &&
+    !vdiKey.value &&
+    opts.some((o) => o.value === props.initialVdi)
+  )
+    vdiKey.value = props.initialVdi;
+});
 
 const companies = ref<Company[]>([]);
 const loadingCompanies = ref(false);
@@ -299,8 +314,13 @@ watch(vdi, async (v) => {
       SCRIPT_LIST,
       { zBase: v.zBase, shareRoots: v.shareRoots ?? [] },
     );
-    if (r.ok) companies.value = r.companies;
-    else listError.value = `Could not list companies: ${r.error}`;
+    if (r.ok) {
+      companies.value = r.companies;
+      if (props.initialCompany && v.key === props.initialVdi)
+        companyName.value =
+          r.companies.find((c) => c.name === props.initialCompany)?.name ??
+          null;
+    } else listError.value = `Could not list companies: ${r.error}`;
   } catch (e) {
     listError.value = `Could not list companies: ${String(e)}`;
   } finally {
@@ -348,7 +368,9 @@ const companyHint = computed(() => {
 
 const username = ref("");
 watch(company, (c) => {
-  username.value = c?.next ?? "";
+  username.value =
+    c?.next ??
+    (c && c.name === props.initialCompany ? (props.initialUsername ?? "") : "");
 });
 const usernameHint = computed(() =>
   company.value && !company.value.next
