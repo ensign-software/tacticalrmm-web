@@ -72,6 +72,12 @@
             totalAgents
           }}</q-item-section>
         </q-item>
+        <q-item clickable @click="newUser">
+          <q-item-section avatar
+            ><q-icon name="person_add" size="xs"
+          /></q-item-section>
+          <q-item-section>New user</q-item-section>
+        </q-item>
       </q-list>
       <FileBar sidebar class="fleet-side__nav" />
 
@@ -233,6 +239,7 @@ import InstallAgent from "@/components/modals/agents/InstallAgent.vue";
 import UserPreferences from "@/components/modals/coresettings/UserPreferences.vue";
 import ResetPass from "@/components/accounts/ResetPass.vue";
 import ClientSiteMenu from "./ClientSiteMenu.vue";
+import NewUserDialog from "@/core/ensign/NewUserDialog.vue";
 
 interface SiteNode {
   id: number;
@@ -321,6 +328,10 @@ function select(raw: string) {
 function selectAll() {
   store.dispatch("refreshDashboard", true);
   goFleet();
+}
+
+function newUser() {
+  $q.dialog({ component: NewUserDialog });
 }
 
 function addClient() {
