@@ -72,6 +72,81 @@
       <div class="fleet-panel__body col scroll">
         <q-linear-progress v-if="loading" indeterminate size="2px" />
 
+        <!-- who is signed in, and shadowing one of them (Windows only) -->
+        <div v-if="agent.plat === 'windows'" class="fleet-panel__section">
+          <div class="row items-center">
+            <span class="fleet-section-title">Signed in</span>
+            <span v-if="sessions" class="q-ml-sm fleet-muted"
+              >{{ activeSessions.length }} active<template
+                v-if="sessions.length > activeSessions.length"
+                >,
+                {{
+                  sessions.length - activeSessions.length
+                }}
+                disconnected</template
+              ></span
+            >
+            <q-space />
+            <q-btn
+              flat
+              dense
+              no-caps
+              size="sm"
+              :loading="sessionsLoading"
+              :disable="!agent.status || agent.status !== 'online'"
+              :label="sessions ? 'Refresh' : 'Show'"
+              @click="loadSessions"
+            />
+          </div>
+          <div v-if="sessionsError" class="tone-negative-text q-mt-xs">
+            {{ sessionsError }}
+          </div>
+          <div
+            v-else-if="sessions && !sessions.length"
+            class="fleet-muted q-mt-xs"
+          >
+            Nobody is signed in.
+          </div>
+          <div
+            v-for="s in activeSessions"
+            :key="s.id"
+            class="row no-wrap items-center q-mt-sm fleet-kv"
+          >
+            <span class="fleet-kv__val ellipsis"
+              >{{ s.user
+              }}<span class="fleet-muted">
+                · {{ s.idle ? `idle ${idleText(s.idle)}` : "in use" }}</span
+              ></span
+            >
+            <q-space />
+            <q-btn
+              flat
+              dense
+              no-caps
+              size="sm"
+              label="Shadow"
+              :aria-label="`Shadow ${s.user}`"
+              @click="shadow(s)"
+            />
+          </div>
+          <q-expansion-item
+            v-if="sessions && sessions.length > activeSessions.length"
+            dense
+            dense-toggle
+            switch-toggle-side
+            class="q-mt-sm fleet-installed"
+            :label="`${sessions.length - activeSessions.length} disconnected`"
+          >
+            <div
+              v-for="s in disconnectedSessions"
+              :key="s.id"
+              class="fleet-muted q-py-xs"
+            >
+              {{ s.user }} · since {{ s.since }}
+            </div>
+          </q-expansion-item>
+        </div>
+
         <!-- updates (Windows only) -->
         <div v-if="agent.plat === 'windows'" class="fleet-panel__section">
           <div class="row items-center">
@@ -217,6 +292,10 @@ import {
   runAgentUpdateInstall,
 } from "@/api/winupdates";
 import { notifySuccess } from "@/utils/notify";
+import {
+  runSupportScript,
+  SCRIPT_SESSIONS,
+} from "@/core/ensign/supportScripts";
 import AgentActionMenu from "@/components/agents/AgentActionMenu.vue";
 import { cpuText, healthOf, type FleetAgent } from "./agentStatus";
 
@@ -264,6 +343,77 @@ const tools = computed(() => {
     : list.filter((t) => t.tab === "filebrowser" || t.tab === "processes");
 });
 defineEmits<{ (e: "close"): void }>();
+
+// ---- signed-in sessions + shadowing ---------------------------------------
+interface Session {
+  user: string;
+  id: number;
+  state: string;
+  idle: string;
+  since: string;
+}
+const sessions = ref<Session[] | null>(null);
+const sessionsLoading = ref(false);
+const sessionsError = ref("");
+const activeSessions = computed(() =>
+  (sessions.value ?? []).filter((s) => s.state === "active"),
+);
+const disconnectedSessions = computed(() =>
+  (sessions.value ?? []).filter((s) => s.state !== "active"),
+);
+
+// on demand: each look runs a read-only script and lands in the agent's history
+async function loadSessions() {
+  const a = props.agent;
+  if (!a) return;
+  sessionsLoading.value = true;
+  sessionsError.value = "";
+  try {
+    const r = await runSupportScript<{ sessions: Session[] | Session | null }>(
+      a.agent_id,
+      SCRIPT_SESSIONS,
+      {},
+    );
+    if (props.agent?.agent_id !== a.agent_id) return; // moved on meanwhile
+    if (!r.ok) {
+      sessionsError.value = r.error;
+      return;
+    }
+    // PowerShell sends one session as an object, not a list
+    const list = r.sessions ? ([] as Session[]).concat(r.sessions) : [];
+    sessions.value = list.sort((x, y) => x.user.localeCompare(y.user));
+  } catch (e) {
+    sessionsError.value =
+      e instanceof Error ? e.message : "Could not list the sessions.";
+  } finally {
+    sessionsLoading.value = false;
+  }
+}
+
+// quser idle: "5" minutes, "4:43" hours:minutes, "1+02:03" days+hours:minutes
+function idleText(idle: string): string {
+  const m = /^(?:(\d+)\+)?(?:(\d+):)?(\d+)$/.exec(idle);
+  if (!m) return idle;
+  const [, d, h, min] = m;
+  const parts: string[] = [];
+  if (d) parts.push(`${d}d`);
+  if (h && h !== "0") parts.push(`${parseInt(h, 10)}h`);
+  parts.push(`${parseInt(min, 10)}m`);
+  return parts.join(" ");
+}
+
+// MeshCentral lists the sessions when Take control opens; the person picked is
+// asked to allow it (prompt + privacy bar, set on the device group 10 Dec 2026)
+function shadow(s: Session) {
+  const a = props.agent;
+  if (!a) return;
+  runTakeControl(a.agent_id);
+  $q.notify({
+    message: `In the Take control window, pick ${s.user} (session ${s.id}). They'll be asked to allow it and can end it from the bar at the top of their screen.`,
+    timeout: 12000,
+    actions: [{ label: "OK", color: "white" }],
+  });
+}
 
 const $q = useQuasar();
 const router = useRouter();
@@ -392,6 +542,9 @@ async function load(agentId: string, plat: string) {
 watch(
   () => props.agent?.agent_id,
   (id) => {
+    sessions.value = null;
+    sessionsError.value = "";
+    sessionsLoading.value = false;
     if (id && props.agent) load(id, props.agent.plat);
     else {
       detail.value = null;

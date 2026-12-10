@@ -266,6 +266,9 @@ body.fleet-ui {
   .process-search {
     width: 260px;
   }
+  .process-user {
+    width: 240px;
+  }
   .process-end {
     color: var(--fleet-negative);
     opacity: 0;
@@ -273,6 +276,52 @@ body.fleet-ui {
   tr:hover .process-end,
   .process-end:focus {
     opacity: 1;
+  }
+
+  // file browser: Upload matches its neighbours, the accent icon marks it
+  .file-toolbar .toolbar-primary-btn {
+    background: transparent !important;
+    color: var(--fleet-text) !important;
+    border: 1px solid var(--fleet-border) !important;
+    .q-icon {
+      color: var(--fleet-accent);
+    }
+  }
+
+  // event log quick filters
+  .eventlog-presets {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .eventlog-days {
+    width: 160px;
+  }
+
+  // services: actions appear on hover, like End on processes
+  .service-actions {
+    white-space: nowrap;
+    .q-btn {
+      opacity: 0;
+    }
+  }
+  tr:hover .service-actions .q-btn,
+  .service-actions .q-btn:focus {
+    opacity: 1;
+  }
+  .service-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    &::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--fleet-muted);
+    }
+    &--running::before {
+      background: var(--fleet-positive);
+    }
   }
 
   // file browser: one height, one border colour, quiet icons
