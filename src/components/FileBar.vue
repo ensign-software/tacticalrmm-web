@@ -1,9 +1,51 @@
 <template>
-  <div class="q-pb-sm">
-    <q-bar>
-      <q-btn-group flat>
-        <q-btn size="md" dense no-caps flat label="File">
-          <q-menu>
+  <div :class="sidebar ? 'filebar-sidebar' : 'q-pb-sm'">
+    <component :is="barTag">
+      <component :is="groupTag" flat dense>
+        <!-- sidebar: the everyday tools as direct links -->
+        <template v-if="sidebar">
+          <q-item clickable @click="showScriptManager">
+            <q-item-section avatar
+              ><q-icon name="code" size="xs"
+            /></q-item-section>
+            <q-item-section>Scripts</q-item-section>
+          </q-item>
+          <q-item clickable @click="showAutomationManager">
+            <q-item-section avatar
+              ><q-icon name="policy" size="xs"
+            /></q-item-section>
+            <q-item-section>Checks &amp; tasks</q-item-section>
+          </q-item>
+          <q-item clickable @click="showBulkAction('patch')">
+            <q-item-section avatar
+              ><q-icon name="system_update_alt" size="xs"
+            /></q-item-section>
+            <q-item-section>Patches</q-item-section>
+          </q-item>
+          <q-item clickable @click="showAlertsManager">
+            <q-item-section avatar
+              ><q-icon name="notifications_none" size="xs"
+            /></q-item-section>
+            <q-item-section>Alerts</q-item-section>
+          </q-item>
+          <q-item clickable @click="showPendingActions">
+            <q-item-section avatar
+              ><q-icon name="pending_actions" size="xs"
+            /></q-item-section>
+            <q-item-section>Pending actions</q-item-section>
+          </q-item>
+          <q-item clickable @click="showAuditManager">
+            <q-item-section avatar
+              ><q-icon name="history" size="xs"
+            /></q-item-section>
+            <q-item-section>Audit log</q-item-section>
+          </q-item>
+          <q-item-label header class="filebar-sidebar__header"
+            >Manage</q-item-label
+          >
+        </template>
+        <FileBarEntry :sidebar="sidebar" label="File" icon="folder_open">
+          <q-menu v-bind="menuPosition">
             <q-list dense style="min-width: 100px">
               <q-item clickable>
                 <q-item-section>Add</q-item-section>
@@ -30,20 +72,21 @@
               </q-item>
             </q-list>
           </q-menu>
-        </q-btn>
+        </FileBarEntry>
         <!-- view -->
-        <q-btn size="md" dense no-caps flat label="View">
-          <q-menu auto-close>
+        <!-- pending actions is a direct link in the sidebar -->
+        <FileBarEntry v-if="!sidebar" label="View">
+          <q-menu auto-close v-bind="menuPosition">
             <q-list dense style="min-width: 100px">
               <q-item clickable v-close-popup @click="showPendingActions">
                 <q-item-section>Pending Actions</q-item-section>
               </q-item>
             </q-list>
           </q-menu>
-        </q-btn>
+        </FileBarEntry>
         <!-- agents -->
-        <q-btn size="md" dense no-caps flat label="Agents">
-          <q-menu auto-close>
+        <FileBarEntry :sidebar="sidebar" label="Agents" icon="devices">
+          <q-menu auto-close v-bind="menuPosition">
             <q-list dense style="min-width: 100px">
               <q-item clickable v-close-popup @click="showInstallAgent = true">
                 <q-item-section>Install Agent</q-item-section>
@@ -60,11 +103,11 @@
               </q-item>
             </q-list>
           </q-menu>
-        </q-btn>
+        </FileBarEntry>
 
         <!-- settings -->
-        <q-btn size="md" dense no-caps flat label="Settings">
-          <q-menu auto-close>
+        <FileBarEntry :sidebar="sidebar" label="Settings" icon="settings">
+          <q-menu auto-close v-bind="menuPosition">
             <q-list dense style="min-width: 100px">
               <!-- clients manager -->
               <q-item clickable v-close-popup @click="showClientsManager">
@@ -109,10 +152,10 @@
               </q-item>
             </q-list>
           </q-menu>
-        </q-btn>
+        </FileBarEntry>
         <!-- tools -->
-        <q-btn size="md" dense no-caps flat label="Tools">
-          <q-menu auto-close>
+        <FileBarEntry :sidebar="sidebar" label="Tools" icon="build">
+          <q-menu auto-close v-bind="menuPosition">
             <q-list dense style="min-width: 100px">
               <!-- bulk command -->
               <q-item
@@ -148,10 +191,10 @@
               </q-item>
             </q-list>
           </q-menu>
-        </q-btn>
+        </FileBarEntry>
         <!-- integrations -->
-        <q-btn size="md" dense no-caps flat label="Reporting">
-          <q-menu auto-close>
+        <FileBarEntry :sidebar="sidebar" label="Reporting" icon="analytics">
+          <q-menu auto-close v-bind="menuPosition">
             <q-list
               v-if="
                 $integrations &&
@@ -191,10 +234,15 @@
               </q-item>
             </q-list>
           </q-menu>
-        </q-btn>
+        </FileBarEntry>
         <!-- help -->
-        <q-btn v-if="!hosted" size="md" dense no-caps flat label="Help">
-          <q-menu auto-close>
+        <FileBarEntry
+          v-if="!hosted"
+          :sidebar="sidebar"
+          label="Help"
+          icon="help_outline"
+        >
+          <q-menu auto-close v-bind="menuPosition">
             <q-list dense style="min-width: 100px">
               <q-item clickable v-close-popup @click="openHelp('docs')">
                 <q-item-section>Documentation</q-item-section>
@@ -213,8 +261,8 @@
               </q-item>
             </q-list>
           </q-menu>
-        </q-btn>
-      </q-btn-group>
+        </FileBarEntry>
+      </component>
       <q-space />
       <!-- edit core settings modal -->
       <q-dialog v-model="showEditCoreSettingsModal">
@@ -251,7 +299,7 @@
       <q-dialog v-model="showCodeSign">
         <CodeSign @close="showCodeSign = false" />
       </q-dialog>
-    </q-bar>
+    </component>
   </div>
 </template>
 
@@ -276,6 +324,8 @@ import DeploymentTable from "@/components/clients/DeploymentTable.vue";
 import ServerMaintenance from "@/components/modals/core/ServerMaintenance.vue";
 import CodeSign from "@/components/modals/coresettings/CodeSign.vue";
 import PermissionsManager from "@/components/accounts/PermissionsManager.vue";
+import FileBarEntry from "@/components/ui/FileBarEntry.vue";
+import { QBar, QBtnGroup, QList } from "quasar";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { notifyWarning } from "@/utils/notify";
@@ -283,7 +333,12 @@ import { notifyWarning } from "@/utils/notify";
 export default {
   name: "FileBar",
   mixins: [mixins],
+  props: {
+    // render as a vertical list for the fleet sidebar
+    sidebar: { type: Boolean, default: false },
+  },
   components: {
+    FileBarEntry,
     UpdateAgents,
     EditCoreSettings,
     InstallAgent,
@@ -302,6 +357,15 @@ export default {
     };
   },
   computed: {
+    barTag() {
+      return this.sidebar ? "div" : QBar;
+    },
+    groupTag() {
+      return this.sidebar ? QList : QBtnGroup;
+    },
+    menuPosition() {
+      return this.sidebar ? { anchor: "top right", self: "top left" } : {};
+    },
     hosted() {
       return this.$store.state.hosted;
     },
