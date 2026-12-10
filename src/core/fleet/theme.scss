@@ -221,3 +221,101 @@ body.fleet-ui {
     background: transparent;
   }
 }
+
+// ---- remote background pages (terminal, files, processes, registry) -------
+body.fleet-ui {
+  // processes
+  .process-toolbar {
+    gap: 24px;
+    padding: 4px 4px;
+  }
+  .process-stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    white-space: nowrap;
+    &__label {
+      font-size: 12px;
+      color: var(--fleet-muted);
+    }
+    &__value {
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    &__of {
+      font-weight: 400;
+      color: var(--fleet-muted);
+    }
+  }
+  .process-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+    .process-stat__label {
+      margin-right: 6px;
+    }
+    &__value {
+      min-width: 28px;
+      text-align: center;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .process-search {
+    width: 260px;
+  }
+  .process-end {
+    color: var(--fleet-negative);
+    opacity: 0;
+  }
+  tr:hover .process-end,
+  .process-end:focus {
+    opacity: 1;
+  }
+
+  // file browser: one height, one border colour, quiet icons
+  .file-path-row .nav-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-height: 32px;
+    margin-right: 4px;
+    border: 1px solid var(--fleet-border) !important;
+    border-radius: 6px !important;
+    color: var(--fleet-text) !important;
+  }
+  .file-path-row .nav-btn--forward {
+    margin-right: 10px !important;
+  }
+  .file-path-row .folder-path.path-bar {
+    height: 32px !important;
+    min-height: 32px !important;
+    border: 1px solid var(--fleet-border) !important;
+    border-radius: 6px !important;
+    color: var(--fleet-text) !important;
+  }
+  .file-path-row .crumb-separator {
+    color: var(--fleet-muted) !important;
+  }
+
+  // registry: the path header as a bordered bar like the file browser's
+  .remote-bg .folder-path:not(.path-bar) {
+    margin: 8px 12px;
+    padding: 0 8px;
+    height: 32px;
+    border: 1px solid var(--fleet-border);
+    border-radius: 6px;
+    .q-field__control,
+    .q-field__marginal {
+      height: 30px;
+      min-height: 30px;
+    }
+  }
+
+  // Tactical's bright accent icons (blue drive, yellow folders) read as noise
+  .remote-bg .text-blue-5,
+  .remote-bg .text-yellow-7 {
+    color: var(--fleet-muted) !important;
+  }
+}

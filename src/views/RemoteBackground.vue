@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="remote-bg">
     <q-tabs
       v-model="tab"
       dense
