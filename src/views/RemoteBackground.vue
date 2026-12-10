@@ -10,31 +10,27 @@
       align="left"
       narrow-indicator
     >
-      <q-tab name="terminal" icon="fas fa-terminal" label="Terminal" />
-      <q-tab
-        name="filebrowser"
-        icon="far fa-folder-open"
-        label="File Browser"
-      />
+      <q-tab name="terminal" icon="terminal" label="Terminal" />
+      <q-tab name="filebrowser" icon="folder_open" label="File Browser" />
       <q-tab
         v-if="$route.query.agentPlatform === 'windows'"
         name="services"
-        icon="fas fa-cogs"
+        icon="miscellaneous_services"
         label="Services"
       />
-      <q-tab name="processes" icon="fas fa-chart-area" label="Processes" />
+      <q-tab name="processes" icon="memory" label="Processes" />
       <q-tab
         v-if="$route.query.agentPlatform === 'windows'"
         name="eventlog"
-        icon="fas fa-clipboard-list"
+        icon="receipt_long"
         label="Event Log"
       />
-      <q-tab v-if="$route.query.agentPlatform === 'windows'" name="registry">
-        <div class="flex items-center text-weight-bold text-subtitle2">
-          <q-icon :name="`img:${registryIcon}`" size="25px" />
-          <span class="q-ml-sm font">Registry</span>
-        </div>
-      </q-tab>
+      <q-tab
+        v-if="$route.query.agentPlatform === 'windows'"
+        name="registry"
+        icon="account_tree"
+        label="Registry"
+      />
     </q-tabs>
     <q-separator />
     <q-tab-panels v-show="tab !== 'filebrowser'" v-model="tab">
@@ -154,7 +150,6 @@ import ProcessManager from "@/components/agents/remotebg/ProcessManager.vue";
 import ServicesManager from "@/components/agents/remotebg/ServicesManager.vue";
 import EventLogManager from "@/components/agents/remotebg/EventLogManager.vue";
 import RegistryManager from "@/components/agents/remotebg/RegistryManager.vue";
-import registryIcon from "../assets/windows-registry.png";
 import TerminalManager from "@/components/agents/remotebg/TerminalManager.vue";
 
 const FileBrowserManager = defineAsyncComponent(
@@ -338,7 +333,6 @@ export default {
       file,
       tab,
       agent_id,
-      registryIcon,
       terminalMode,
       terminalDefaults,
       fileBrowserMode,

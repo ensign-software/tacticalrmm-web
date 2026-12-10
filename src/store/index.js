@@ -39,9 +39,10 @@ export default function () {
         dash_negative_color: "negative",
         dash_warning_color: "warning",
         run_cmd_placeholder_text: {
-          cmd: "rmdir /S /Q C:\\Windows\\System32",
-          powershell: "Remove-Item -Recurse -Force C:\\Windows\\System32",
-          shell: "rm -rf --no-preserve-root /",
+          // shown until the server's own examples load; never a destructive one
+          cmd: "ipconfig /all",
+          powershell: "Get-Service Spooler",
+          shell: "uptime",
         },
         server_scripts_enabled: true,
         web_terminal_enabled: true,

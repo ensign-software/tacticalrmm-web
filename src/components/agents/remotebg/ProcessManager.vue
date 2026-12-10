@@ -7,7 +7,7 @@
     }"
     class="remote-bg-tbl-sticky"
     :style="{ 'max-height': `${$q.screen.height - 36}px` }"
-    :rows="processes"
+    :rows="visibleProcesses"
     :columns="columns"
     :pagination="{ rowsPerPage: 0, sortBy: 'cpu_percent', descending: true }"
     :filter="filter"
@@ -30,6 +30,11 @@
         <div class="process-stat">
           <span class="process-stat__label">CPU</span>
           <span class="process-stat__value">{{ totalCpuUsage }}%</span>
+          <q-tooltip max-width="260px"
+            >Average use since each process started, as a share of the whole
+            machine ({{ threads }} logical processors). Not a live
+            reading.</q-tooltip
+          >
         </div>
         <div class="process-stat">
           <span class="process-stat__label">Memory</span>
@@ -62,6 +67,17 @@
           />
         </div>
         <q-space />
+        <q-select
+          v-model="userFilter"
+          :options="userOptions"
+          emit-value
+          map-options
+          outlined
+          dense
+          options-dense
+          class="process-user"
+          aria-label="Show processes for"
+        />
         <q-input
           v-model="filter"
           outlined
@@ -92,7 +108,7 @@
           </q-list>
         </q-menu>
         <q-td>{{ props.row.name }}</q-td>
-        <q-td>{{ props.row.cpu_percent }}%</q-td>
+        <q-td>{{ machineCpu(props.row.cpu_percent) }}%</q-td>
         <q-td>{{ bytes2Human(props.row.membytes) }}</q-td>
         <q-td>{{ props.row.username }}</q-td>
         <q-td>{{ props.row.pid }}</q-td>
@@ -209,9 +225,54 @@ export default {
 
     const loading = ref(false);
 
+    // the agent reports each process's CPU as an average since it started,
+    // summed over all cores (gopsutil CPUPercent), so a busy process on a
+    // 16-thread host can read 400%. Divide by the logical processor count so
+    // every figure is a share of the whole machine.
+    const threads = ref(1);
+    function threadsFrom(cpuModel) {
+      if (!Array.isArray(cpuModel)) return 1;
+      const n = cpuModel.reduce((acc, m) => {
+        const hit = /(\d+)T\s*$/.exec(String(m));
+        return acc + (hit ? parseInt(hit[1], 10) : 0);
+      }, 0);
+      return n > 0 ? n : 1;
+    }
+    function machineCpu(value) {
+      const v = parseFloat(value);
+      if (isNaN(v)) return "0.0";
+      return (v / threads.value).toFixed(1);
+    }
+
+    // show one user's processes (session hosts run dozens of customers)
+    const userFilter = ref("");
+    const userOptions = computed(() => {
+      const byUser = new Map();
+      for (const p of processes.value) {
+        const u = p.username || "";
+        const e = byUser.get(u) || { count: 0, mem: 0 };
+        e.count++;
+        e.mem += p.membytes || 0;
+        byUser.set(u, e);
+      }
+      const users = [...byUser.entries()]
+        .filter(([u]) => u)
+        .sort((a, b) => b[1].mem - a[1].mem)
+        .map(([u, e]) => ({
+          label: `${u} (${e.count}, ${bytes2Human(e.mem)})`,
+          value: u,
+        }));
+      return [{ label: "All users", value: "" }, ...users];
+    });
+    const visibleProcesses = computed(() =>
+      userFilter.value
+        ? processes.value.filter((p) => p.username === userFilter.value)
+        : processes.value,
+    );
+
     const totalCpuUsage = computed(() => {
       if (!Array.isArray(processes.value) || processes.value.length === 0) {
-        return "0.00";
+        return "0.0";
       }
 
       const total = processes.value.reduce((acc, proc) => {
@@ -224,7 +285,7 @@ export default {
         return acc + cpuPercent;
       }, 0);
 
-      return total.toFixed(2);
+      return Math.min(100, total / threads.value).toFixed(1);
     });
 
     const totalRamUsage = computed(() => {
@@ -262,7 +323,9 @@ export default {
 
     // lifecycle hooks
     onMounted(async () => {
-      total_ram.value = (await fetchAgent(props.agent_id)).total_ram;
+      const agent = await fetchAgent(props.agent_id);
+      total_ram.value = agent.total_ram;
+      threads.value = threadsFrom(agent.cpu_model);
       startPoll();
     });
 
@@ -278,6 +341,10 @@ export default {
       loading,
       totalCpuUsage,
       totalRamUsage,
+      threads,
+      userFilter,
+      userOptions,
+      visibleProcesses,
 
       // non-reactive data
       columns,
@@ -289,6 +356,7 @@ export default {
       stopPoll,
       pollIntervalChanged,
       bytes2Human,
+      machineCpu,
     };
   },
 };

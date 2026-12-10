@@ -3,23 +3,46 @@
     Only supported for Windows agents at this time
   </div>
   <div v-else>
-    <div class="row q-pt-sm q-pl-sm">
-      <div class="col-2">
-        <q-select
-          dense
-          options-dense
-          outlined
-          v-model="days"
-          :options="lastDaysOptions"
-          :label="showDays"
-        />
-      </div>
-      <div class="col-7"></div>
-      <div class="col-3">
-        <code v-if="events"
-          >{{ logType }} log total records: {{ events.length }}</code
-        >
-      </div>
+    <div class="row items-center no-wrap q-pt-sm q-px-sm eventlog-presets">
+      <span class="process-stat__label">Quick filters</span>
+      <q-btn
+        v-for="p in presets"
+        :key="p.key"
+        dense
+        no-caps
+        :outline="preset !== p.key"
+        :unelevated="preset === p.key"
+        :color="preset === p.key ? 'primary' : undefined"
+        class="q-px-sm"
+        :label="p.label"
+        @click="applyPreset(p)"
+      >
+        <q-tooltip>{{ p.hint }}</q-tooltip>
+      </q-btn>
+      <q-btn
+        v-if="preset"
+        flat
+        dense
+        no-caps
+        label="Clear"
+        @click="preset = ''"
+      />
+      <q-space />
+      <q-select
+        dense
+        options-dense
+        outlined
+        v-model="days"
+        :options="dayOptions"
+        emit-value
+        map-options
+        class="eventlog-days"
+        aria-label="How far back"
+      />
+      <span v-if="events" class="process-stat__label"
+        >{{ visibleEvents.length }} of {{ events.length }}
+        {{ logType }} events</span
+      >
     </div>
     <q-table
       dense
@@ -28,7 +51,7 @@
         'table-bgcolor-dark': $q.dark.isActive,
       }"
       class="remote-bg-tbl-sticky"
-      :rows="events"
+      :rows="visibleEvents"
       :columns="columns"
       :style="{ 'max-height': `${$q.screen.height - 85}px` }"
       :pagination="{ rowsPerPage: 0, sortBy: 'record', descending: true }"
@@ -47,7 +70,6 @@
           color="cyan"
           val="Application"
           label="Application"
-          @update:model-value="getEventLog"
         />
         <q-radio v-model="logType" color="cyan" val="System" label="System" />
         <q-radio
@@ -140,7 +162,52 @@ const columns = [
   },
 ];
 
-const lastDaysOptions = [1, 2, 3, 4, 5, 10, 30, 60, 90, 180, 360, 9999];
+const dayOptions = [1, 2, 3, 4, 5, 10, 30, 60, 90, 180, 360, 9999].map((d) => ({
+  value: d,
+  label: d === 9999 ? "All time" : d === 1 ? "Last 24 hours" : `Last ${d} days`,
+}));
+
+// the checks support do most often, one click each. Event ids are the
+// standard Windows ones: 1000/1002/1026 application crash, hang and .NET
+// crash; 4625 failed sign-in; 41/6008 unexpected shutdown, 1074 a restart
+// someone or something asked for.
+const presets = [
+  {
+    key: "errors",
+    label: "Errors",
+    hint: "Errors in the Application log",
+    log: "Application",
+    match: (e) => e.eventType === "ERROR",
+  },
+  {
+    key: "crashes",
+    label: "App crashes",
+    hint: "Programs that crashed or stopped responding (1000, 1002, 1026)",
+    log: "Application",
+    match: (e) => [1000, 1002, 1026].includes(Number(e.eventID)),
+  },
+  {
+    key: "signins",
+    label: "Failed sign-ins",
+    hint: "Wrong password or refused sign-in (Security 4625). Can be slow",
+    log: "Security",
+    match: (e) => Number(e.eventID) === 4625 || e.eventType === "AUDIT_FAILURE",
+  },
+  {
+    key: "restarts",
+    label: "Restarts",
+    hint: "Unexpected shutdowns (41, 6008) and requested restarts (1074)",
+    log: "System",
+    match: (e) => [41, 6008, 1074].includes(Number(e.eventID)),
+  },
+  {
+    key: "system-errors",
+    label: "System errors",
+    hint: "Errors in the System log (drivers, disks, services)",
+    log: "System",
+    match: (e) => e.eventType === "ERROR",
+  },
+];
 
 export default {
   name: "EventLogManager",
@@ -162,18 +229,36 @@ export default {
     const filter = ref("");
     const loading = ref(false);
 
-    const showDays = computed(() => `Show last ${days.value} days`);
+    const preset = ref("");
+    const visibleEvents = computed(() => {
+      const p = presets.find((x) => x.key === preset.value);
+      return p ? events.value.filter(p.match) : events.value;
+    });
+    function applyPreset(p) {
+      preset.value = p.key;
+      logType.value = p.log; // the watcher reloads if the log changed
+    }
+    // picking another log by hand drops a preset meant for a different log
+    watch(logType, (now) => {
+      const p = presets.find((x) => x.key === preset.value);
+      if (p && p.log !== now) preset.value = "";
+    });
 
     watch([logType, days], getEventLog);
 
     async function getEventLog() {
       loading.value = true;
-      events.value = await fetchAgentEventLog(
-        props.agent_id,
-        logType.value,
-        days.value,
-      );
-      loading.value = false;
+      try {
+        events.value = await fetchAgentEventLog(
+          props.agent_id,
+          logType.value,
+          days.value,
+        );
+      } catch (e) {
+        console.error(e);
+      } finally {
+        loading.value = false;
+      }
     }
 
     function showEventMessage(message) {
@@ -197,16 +282,19 @@ export default {
       logType,
       days,
       filter,
-      showDays,
       loading,
+      preset,
+      visibleEvents,
 
       // non-reactive data
       columns,
-      lastDaysOptions,
+      dayOptions,
+      presets,
 
       // methods
       getEventLog,
       showEventMessage,
+      applyPreset,
       truncateText,
     };
   },
