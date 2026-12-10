@@ -10,23 +10,44 @@ export interface Vdi {
   dc: string;
   folderHost: string;
   zBase: string;
+  // one-share-per-company hosts: the local folders whose shares are companies
+  shareRoots?: string[];
 }
 
 // The table itself is deployment config, not source: it names production servers and share paths, and this
-// repository is public. It is read from window._env_.ENSIGN_VDIS (env-config.js on the server, which deploys never
-// overwrite; the copy of record is in Ensign's private ops repo). No table, no New user form.
-export function getVdis(): Vdi[] {
-  const env = (window as unknown as { _env_?: { ENSIGN_VDIS?: unknown } })
-    ._env_;
-  const list = env?.ENSIGN_VDIS;
-  if (!Array.isArray(list)) return [];
-  return list.filter(
-    (v): v is Vdi =>
-      !!v &&
-      typeof v.key === "string" &&
-      typeof v.label === "string" &&
-      typeof v.dc === "string" &&
-      typeof v.folderHost === "string" &&
-      typeof v.zBase === "string",
+// repository is public. It lives in Tactical's Global Key Store under ENSIGN_VDIS (JSON), which only signed-in users
+// with "view global key store" can read; the copy of record is in Ensign's private ops repo. No key, no New user form.
+import axios from "axios";
+
+export const VDI_KEY = "ENSIGN_VDIS";
+
+function isVdi(v: unknown): v is Vdi {
+  const o = v as Record<string, unknown> | null;
+  return (
+    !!o &&
+    typeof o.key === "string" &&
+    typeof o.label === "string" &&
+    typeof o.dc === "string" &&
+    typeof o.folderHost === "string" &&
+    typeof o.zBase === "string"
   );
+}
+
+let cached: Promise<Vdi[]> | null = null;
+
+export function loadVdis(): Promise<Vdi[]> {
+  if (!cached)
+    cached = axios
+      .get<{ name: string; value: string }[]>("/core/keystore/")
+      .then(({ data }) => {
+        const row = data.find((k) => k.name === VDI_KEY);
+        if (!row) return [];
+        const list: unknown = JSON.parse(row.value);
+        return Array.isArray(list) ? list.filter(isVdi) : [];
+      })
+      .catch(() => {
+        cached = null; // no permission, or not signed in yet: try again next time
+        return [];
+      });
+  return cached;
 }

@@ -223,7 +223,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import { useStore } from "vuex";
 import { useRouter } from "vue-router";
@@ -240,7 +240,7 @@ import UserPreferences from "@/components/modals/coresettings/UserPreferences.vu
 import ResetPass from "@/components/accounts/ResetPass.vue";
 import ClientSiteMenu from "./ClientSiteMenu.vue";
 import NewUserDialog from "@/core/ensign/NewUserDialog.vue";
-import { getVdis } from "@/core/ensign/vdis";
+import { loadVdis } from "@/core/ensign/vdis";
 
 interface SiteNode {
   id: number;
@@ -331,8 +331,11 @@ function selectAll() {
   goFleet();
 }
 
-// the New user form needs the VDI table from the server's env-config.js
-const hasNewUser = getVdis().length > 0;
+// the New user form needs the VDI table (Global Key Store, ENSIGN_VDIS)
+const hasNewUser = ref(false);
+onMounted(async () => {
+  hasNewUser.value = (await loadVdis()).length > 0;
+});
 function newUser() {
   $q.dialog({ component: NewUserDialog });
 }

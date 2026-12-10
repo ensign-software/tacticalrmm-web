@@ -31,6 +31,11 @@
             }}
           </div>
         </div>
+        <div v-if="result.pending" class="text-caption">
+          Access is on the company folder. Windows is still applying it to the
+          files inside (large folders take a few minutes); there is nothing to
+          do.
+        </div>
         <div v-if="!result.granted" class="text-negative">
           {{ result.grantError }}
           <div class="q-mt-sm">
@@ -213,7 +218,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { copyToClipboard, useDialogPluginComponent } from "quasar";
 import { fetchAgents } from "@/api/agents";
 import { notifySuccess } from "@/utils/notify";
-import { getVdis } from "./vdis";
+import { loadVdis, type Vdi } from "./vdis";
 import {
   runSupportScript,
   SCRIPT_CREATE,
@@ -228,6 +233,7 @@ const USERNAME = /^[A-Za-z0-9][A-Za-z0-9&._-]{0,19}$/;
 
 interface Company {
   name: string;
+  group?: string;
   z: string;
   accounts: string[] | null;
   stem: string;
@@ -250,15 +256,22 @@ function agentId(hostname: string): string | undefined {
 }
 
 // only VDIs whose servers are in this Tactical
-const VDIS = getVdis();
+const VDIS = ref<Vdi[]>([]);
+onMounted(async () => {
+  VDIS.value = await loadVdis();
+});
 const vdiOptions = computed(() =>
-  VDIS.filter((v) => agentId(v.dc) && agentId(v.folderHost)).map((v) => ({
-    label: v.label,
-    value: v.key,
-  })),
+  VDIS.value
+    .filter((v) => agentId(v.dc) && agentId(v.folderHost))
+    .map((v) => ({
+      label: v.label,
+      value: v.key,
+    })),
 );
 const vdiKey = ref<string | null>(null);
-const vdi = computed(() => VDIS.find((v) => v.key === vdiKey.value) ?? null);
+const vdi = computed(
+  () => VDIS.value.find((v) => v.key === vdiKey.value) ?? null,
+);
 
 const companies = ref<Company[]>([]);
 const loadingCompanies = ref(false);
@@ -281,7 +294,7 @@ watch(vdi, async (v) => {
     const r = await runSupportScript<{ companies: Company[] }>(
       id,
       SCRIPT_LIST,
-      { zBase: v.zBase },
+      { zBase: v.zBase, shareRoots: v.shareRoots ?? [] },
     );
     if (r.ok) companies.value = r.companies;
     else listError.value = `Could not list companies: ${r.error}`;
@@ -292,12 +305,16 @@ watch(vdi, async (v) => {
   }
 });
 
+const multipleGroups = computed(
+  () => new Set(companies.value.map((c) => c.group ?? "")).size > 1,
+);
 const companyOptions = computed(() => {
   const q = companyFilter.value.toLowerCase();
   return companies.value
     .filter((c) => !q || c.name.toLowerCase().includes(q))
     .map((c) => ({
-      label: c.name,
+      label:
+        multipleGroups.value && c.group ? `${c.name} (${c.group})` : c.name,
       value: c.name,
       count: c.accounts?.length ? `${c.accounts.length} users` : "",
     }));
@@ -375,6 +392,8 @@ interface Result {
   z: string;
   granted: boolean;
   grantError: string;
+  // access added on the folder, still being applied to the files inside
+  pending: boolean;
 }
 const result = ref<Result | null>(null);
 
@@ -407,6 +426,7 @@ async function create() {
       z: c.z,
       granted: false,
       grantError: "",
+      pending: false,
     };
     await grant();
   } catch (e) {
@@ -427,14 +447,20 @@ async function grant() {
   busy.value = true;
   step.value = "Giving access to the company folder…";
   try {
-    const g = await runSupportScript<{ z: string }>(id, SCRIPT_GRANT, {
-      zBase: v.zBase,
-      company: c.name,
-      username: res.username,
-      netbios: res.netbios,
-    });
+    const g = await runSupportScript<{ z: string; pending: boolean }>(
+      id,
+      SCRIPT_GRANT,
+      {
+        zBase: v.zBase,
+        shareRoots: v.shareRoots ?? [],
+        company: c.name,
+        username: res.username,
+        netbios: res.netbios,
+      },
+    );
     res.granted = g.ok;
     res.grantError = g.ok ? "" : g.error;
+    res.pending = g.ok && g.pending;
     if (g.ok) notifySuccess(`${res.username} created`);
   } catch (e) {
     res.granted = false;
