@@ -45,6 +45,7 @@ export interface MotResult {
   }[];
   lockdown?: {
     source: string;
+    why?: string | null;
     tested: string[];
     checks: Record<string, Check>;
   } | null;
@@ -213,7 +214,10 @@ export function groupRows(
         status: "none",
         value: "Not checked",
         detail: sh.length
-          ? "No customer has signed in recently, so there is no policy to read. Try it by hand."
+          ? `${
+              sh.map((x) => x.r.lockdown?.why).find(Boolean) ??
+              "No customer has signed in recently, so there is no policy to read"
+            }. Try it by hand.`
           : g.servers.length
             ? "No session host result."
             : (g.note ?? "Not reachable from Tactical."),
@@ -250,9 +254,16 @@ export function groupRows(
     const timed: string[] = [];
     for (const d of dcs)
       for (const a of d.r.admins ?? []) {
-        if (a.timedUntil)
+        // judged at the time the server was checked, so an old MOT reads as it did then
+        const at = d.r.at ? Date.parse(d.r.at) : now.getTime();
+        const ends = a.timedUntil ? Date.parse(a.timedUntil) : NaN;
+        if (a.timedUntil && !Number.isNaN(ends) && ends > at)
           timed.push(
             `${a.username} (User access until ${a.timedUntil.slice(11, 16)})`,
+          );
+        else if (a.timedUntil)
+          unknown.push(
+            `${a.username} (User access ended ${a.timedUntil.slice(0, 16).replace("T", " ")} but still a member)`,
           );
         else if (!a.builtIn && !expected.includes(a.username.toLowerCase()))
           unknown.push(`${a.username}${a.enabled ? "" : " (disabled)"}`);
