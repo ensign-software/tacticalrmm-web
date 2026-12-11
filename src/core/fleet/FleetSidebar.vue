@@ -102,6 +102,18 @@
           /></q-item-section>
           <q-item-section>Deploy application</q-item-section>
         </q-item>
+        <q-item
+          v-if="hasNewUser"
+          clickable
+          :active="$route.name === 'Mot'"
+          active-class="fleet-side__item--on"
+          @click="$router.push({ name: 'Mot' })"
+        >
+          <q-item-section avatar
+            ><q-icon name="fact_check" size="xs"
+          /></q-item-section>
+          <q-item-section>MOT</q-item-section>
+        </q-item>
       </q-list>
       <FileBar sidebar class="fleet-side__nav" />
 
