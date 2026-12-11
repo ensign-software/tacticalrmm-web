@@ -507,7 +507,7 @@
                   server (after a warning) before installing.
                 </div>
                 <div v-if="r.dropped?.length" class="fleet-muted q-mb-sm">
-                  Left out (settings that belong to each server):
+                  Left out (data and settings files: each server keeps its own):
                   <span class="fleet-mono">{{ r.dropped.join(", ") }}</span>
                 </div>
                 <div
@@ -862,7 +862,7 @@ async function upload() {
     notifySuccess(
       `${r.app} ${r.version}: ${r.fileCount} files checked and stored` +
         (r.dropped.length
-          ? `; left out ${r.dropped.length} settings file${r.dropped.length === 1 ? "" : "s"}`
+          ? `; left out ${r.dropped.length} data or settings file${r.dropped.length === 1 ? "" : "s"}`
           : "") +
         (r.templateCount
           ? `; includes data templates, so it closes ${r.app} for its users`
@@ -889,7 +889,7 @@ function buildCaption(r: Release) {
   if (r.templateCount) parts.push(`data templates: closes ${r.app}`);
   else if (r.requiresDrain) parts.push(`closes ${r.app}`);
   if (r.dropped?.length)
-    parts.push(`${r.dropped.length} settings files left out`);
+    parts.push(`${r.dropped.length} data or settings files left out`);
   parts.push(`by ${r.createdBy} ${when(r.createdAt)}`);
   return parts.join(" · ");
 }
