@@ -823,7 +823,8 @@ async function loadAll() {
 onMounted(async () => {
   await loadAll();
   try {
-    agents.value = ((await fetchAgents({ detail: false })) ?? []) as AgentRow[];
+    // the full list: the short one (detail=false) has no platform or online status
+    agents.value = ((await fetchAgents()) ?? []) as AgentRow[];
   } catch (e) {
     fail(e, "Could not list servers");
   }
