@@ -25,6 +25,15 @@ const routes = [
         },
       },
       {
+        path: "deploy",
+        name: "Deploy",
+        component: () => import("@/core/ensign/DeployView.vue"),
+        meta: {
+          requireAuth: true,
+          fleet: true,
+        },
+      },
+      {
         path: "classic",
         name: "ClassicDashboard",
         component: () => import("@/views/DashboardView.vue"),

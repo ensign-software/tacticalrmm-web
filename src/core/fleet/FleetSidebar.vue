@@ -90,6 +90,18 @@
           /></q-item-section>
           <q-item-section>User access</q-item-section>
         </q-item>
+        <q-item
+          v-if="hasNewUser"
+          clickable
+          :active="$route.name === 'Deploy'"
+          active-class="fleet-side__item--on"
+          @click="$router.push({ name: 'Deploy' })"
+        >
+          <q-item-section avatar
+            ><q-icon name="rocket_launch" size="xs"
+          /></q-item-section>
+          <q-item-section>Deploy application</q-item-section>
+        </q-item>
       </q-list>
       <FileBar sidebar class="fleet-side__nav" />
 
