@@ -79,6 +79,10 @@ export interface Release {
   manifestSha256: string | null;
   createdBy: string;
   createdAt: string;
+  // settings files the upload left out (Sys.sdf, CliCfg.ini, ...): they are per server
+  dropped: string[];
+  // blank data templates / data-upgrade packages: these always close the application's users
+  templateCount: number;
   files?: ManifestFile[];
 }
 export interface HostApp {

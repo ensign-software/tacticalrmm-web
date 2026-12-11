@@ -98,7 +98,7 @@
                       </q-item-section>
                       <q-item-section v-if="scope.opt.requiresDrain" side>
                         <q-badge color="warning" text-color="dark"
-                          >closes Ensign</q-badge
+                          >closes {{ scope.opt.app }}</q-badge
                         >
                       </q-item-section>
                     </q-item>
@@ -222,7 +222,7 @@
                     color="warning"
                     text-color="dark"
                     class="q-ml-xs"
-                    >closes Ensign</q-badge
+                    >closes {{ d.release.app }}</q-badge
                   >
                 </div>
                 <div class="fleet-muted text-caption">
@@ -500,6 +500,16 @@
             >
               <div class="q-px-lg q-pb-md">
                 <div v-if="r.notes" class="q-mb-sm">{{ r.notes }}</div>
+                <div v-if="r.templateCount" class="q-mb-sm">
+                  This build includes {{ r.templateCount }} data template file{{
+                    r.templateCount === 1 ? "" : "s"
+                  }}, so it closes {{ r.app }} for anyone using it on each
+                  server (after a warning) before installing.
+                </div>
+                <div v-if="r.dropped?.length" class="fleet-muted q-mb-sm">
+                  Left out (settings that belong to each server):
+                  <span class="fleet-mono">{{ r.dropped.join(", ") }}</span>
+                </div>
                 <div
                   v-if="r.manifestSha256"
                   class="fleet-muted fleet-mono text-caption q-mb-sm"
@@ -849,7 +859,13 @@ async function upload() {
       (f) => (upProgress.value = f),
     );
     notifySuccess(
-      `${r.app} ${r.version}: ${r.fileCount} files checked and stored`,
+      `${r.app} ${r.version}: ${r.fileCount} files checked and stored` +
+        (r.dropped.length
+          ? `; left out ${r.dropped.length} settings file${r.dropped.length === 1 ? "" : "s"}`
+          : "") +
+        (r.templateCount
+          ? `; includes data templates, so it closes ${r.app} for its users`
+          : ""),
     );
     up.version = "";
     up.notes = "";
@@ -869,7 +885,10 @@ function buildCaption(r: Release) {
     parts.push(`${r.fileCount} files`, bytes(r.totalBytes));
   else if (r.state === "failed") parts.push(`failed: ${r.error}`);
   else parts.push(r.state);
-  if (r.requiresDrain) parts.push("closes Ensign");
+  if (r.templateCount) parts.push(`data templates: closes ${r.app}`);
+  else if (r.requiresDrain) parts.push(`closes ${r.app}`);
+  if (r.dropped?.length)
+    parts.push(`${r.dropped.length} settings files left out`);
   parts.push(`by ${r.createdBy} ${when(r.createdAt)}`);
   return parts.join(" · ");
 }
@@ -1278,9 +1297,12 @@ function confirm(title: string, message: string, ok: string) {
 }
 
 function drainNote(d: Deployment) {
-  return d.release.requiresDrain
-    ? " This build closes Ensign: anyone using it is warned, then closed after 10 minutes."
-    : " Anyone already in Ensign keeps the old build until they reopen it.";
+  const r = d.release;
+  if (r.templateCount)
+    return ` This release will close users of ${r.app}: it includes data templates, so anyone using ${r.app} is warned, then closed after 10 minutes.`;
+  return r.requiresDrain
+    ? ` This release will close users of ${r.app}: anyone using it is warned, then closed after 10 minutes.`
+    : ` Anyone already in ${r.app} keeps the old build until they reopen it.`;
 }
 
 async function approveAndStart(d: Deployment, wave: number) {
