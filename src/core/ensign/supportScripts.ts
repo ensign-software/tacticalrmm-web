@@ -11,6 +11,7 @@ export const SCRIPT_COMPANY_GROUP = "Ensign support - Create company group";
 export const SCRIPT_COMPANY_FOLDER = "Ensign support - Create company folder";
 export const SCRIPT_COMPANY_STATUS = "Ensign support - Company status";
 export const SCRIPT_SESSIONS = "Ensign support - List sessions";
+export const SCRIPT_USER_ACCESS = "Ensign support - User access";
 
 interface ScriptRow {
   id: number;

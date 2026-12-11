@@ -84,6 +84,12 @@
           /></q-item-section>
           <q-item-section>New company</q-item-section>
         </q-item>
+        <q-item v-if="hasNewUser" clickable @click="userAccess">
+          <q-item-section avatar
+            ><q-icon name="admin_panel_settings" size="xs"
+          /></q-item-section>
+          <q-item-section>User access</q-item-section>
+        </q-item>
       </q-list>
       <FileBar sidebar class="fleet-side__nav" />
 
@@ -246,6 +252,7 @@ import UserPreferences from "@/components/modals/coresettings/UserPreferences.vu
 import ResetPass from "@/components/accounts/ResetPass.vue";
 import ClientSiteMenu from "./ClientSiteMenu.vue";
 import NewUserDialog from "@/core/ensign/NewUserDialog.vue";
+import UserAccessDialog from "@/core/ensign/UserAccessDialog.vue";
 import NewCompanyDialog from "@/core/ensign/NewCompanyDialog.vue";
 import { loadVdis } from "@/core/ensign/vdis";
 
@@ -348,6 +355,9 @@ function newCompany() {
 }
 function newUser() {
   $q.dialog({ component: NewUserDialog });
+}
+function userAccess() {
+  $q.dialog({ component: UserAccessDialog });
 }
 
 function addClient() {
