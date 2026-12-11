@@ -53,7 +53,9 @@
             <span>Account</span><b class="fleet-mono">{{ result.upn }}</b>
           </div>
           <div>
-            <span>Company folder (Z:)</span
+            <span>{{
+              result.zSet ? "Z: (maps at every sign-in)" : "Company folder (Z:)"
+            }}</span
             ><b class="fleet-mono">{{ result.z }}</b>
             <q-btn
               flat
@@ -85,7 +87,7 @@
             Still by hand, signed in as the user
           </div>
           <ul class="new-user__todo">
-            <li>Map Z: to the company folder above</li>
+            <li v-if="!result.zSet">Map Z: to the company folder above</li>
             <li>Lockdown, wallpaper and PDF viewer, as now</li>
           </ul>
         </div>
@@ -417,6 +419,8 @@ interface Result {
   upn: string;
   netbios: string;
   z: string;
+  // Z: set as the account's home drive, so Windows maps it at sign-in
+  zSet: boolean;
   granted: boolean;
   grantError: string;
   // access added on the folder, still being applied to the files inside
@@ -438,10 +442,13 @@ async function create() {
       username: string;
       upn: string;
       netbios: string;
+      homeDirectory?: string | null;
     }>(dcId, SCRIPT_CREATE, {
       username: username.value,
       password: password.value,
       group: c.adGroup ?? null,
+      // Ryan's idea: Z: as the home drive, so nobody signs in as the user to map it
+      homeDirectory: c.z || null,
     });
     if (!r.ok) {
       error.value = r.error;
@@ -452,6 +459,7 @@ async function create() {
       upn: r.upn,
       netbios: r.netbios,
       z: c.z,
+      zSet: !!r.homeDirectory,
       granted: false,
       grantError: "",
       pending: false,
