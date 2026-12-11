@@ -1,5 +1,5 @@
 <template>
-  <q-page class="fleet-page deploy-page column no-wrap">
+  <q-page class="fleet-page deploy-page column no-wrap" :style-fn="pageHeight">
     <header class="fleet-head row items-end no-wrap">
       <div class="col fleet-head__title">
         <h1 class="fleet-h1 ellipsis">Deploy application</h1>
@@ -715,6 +715,11 @@ import {
   ref,
   watch,
 } from "vue";
+
+// the layout does not scroll: give the page the viewport's height so its body (col scroll) does
+const pageHeight = (offset: number, height: number) => ({
+  height: `${height - offset}px`,
+});
 import { useQuasar } from "quasar";
 import { fetchAgents } from "@/api/agents";
 import { notifySuccess } from "@/utils/notify";

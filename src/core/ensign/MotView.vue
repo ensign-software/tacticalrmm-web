@@ -1,5 +1,5 @@
 <template>
-  <q-page class="fleet-page mot-page column no-wrap">
+  <q-page class="fleet-page mot-page column no-wrap" :style-fn="pageHeight">
     <header class="fleet-head row items-end no-wrap">
       <div class="col fleet-head__title">
         <h1 class="fleet-h1 ellipsis">MOT</h1>
@@ -17,6 +17,7 @@
     <template v-else>
       <div class="fleet-toolbar row items-center no-wrap q-gutter-x-sm">
         <q-select
+          v-if="runOptions.length"
           v-model="runId"
           :options="runOptions"
           emit-value
@@ -49,6 +50,68 @@
           @click="downloadCsv"
         />
         <q-space />
+        <q-btn
+          v-if="schedule"
+          flat
+          no-caps
+          icon="schedule"
+          :label="scheduleLabel"
+          aria-label="MOT schedule"
+        >
+          <q-menu
+            anchor="bottom right"
+            self="top right"
+            @before-show="editFromSchedule"
+          >
+            <div class="mot-schedule q-pa-md column q-gutter-y-sm">
+              <div class="text-weight-medium">Run the MOT by itself</div>
+              <q-toggle v-model="edit.enabled" label="Weekly" />
+              <div class="row q-gutter-x-sm no-wrap">
+                <q-select
+                  v-model="edit.day"
+                  :options="dayOptions"
+                  emit-value
+                  map-options
+                  dense
+                  outlined
+                  label="Day"
+                  class="col"
+                  :disable="!edit.enabled"
+                />
+                <q-input
+                  v-model="edit.time"
+                  dense
+                  outlined
+                  label="Time"
+                  type="time"
+                  class="mot-schedule__time"
+                  :disable="!edit.enabled"
+                />
+              </div>
+              <div class="fleet-muted text-caption">
+                UK time ({{ schedule.timezone }}). Runs on every server and is
+                saved here as run by "schedule".
+              </div>
+              <div v-if="!schedule.ready" class="text-warning text-caption">
+                Not set up on the server yet: scheduled runs will not start.
+              </div>
+              <div v-if="schedule.lastRun" class="fleet-muted text-caption">
+                Last scheduled run {{ when(schedule.lastRun.created_at) }}.
+              </div>
+              <div class="row justify-end">
+                <q-btn
+                  v-close-popup
+                  unelevated
+                  no-caps
+                  color="primary"
+                  label="Save"
+                  :disable="!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(edit.time)"
+                  @click="saveSchedule"
+                />
+              </div>
+            </div>
+          </q-menu>
+        </q-btn>
         <span v-if="running" class="fleet-muted"
           >{{ doneCount }} of {{ totalServers }} servers checked</span
         >
@@ -183,11 +246,17 @@
 <script setup lang="ts">
 // Ensign-specific page: names no servers. The groups and servers come from the release service's settings.
 import { computed, onMounted, ref } from "vue";
+
+// the layout does not scroll: give the page the viewport's height so its body (col scroll) does
+const pageHeight = (offset: number, height: number) => ({
+  height: `${height - offset}px`,
+});
 import { fetchAgents } from "@/api/agents";
 import { notifyError, notifySuccess } from "@/utils/notify";
 import { runSupportScript } from "./supportScripts";
 import { ReleasesError, when } from "./releasesApi";
 import {
+  DAYS,
   SCRIPT_MOT,
   boardCsv,
   groupRows,
@@ -197,6 +266,7 @@ import {
   type MotResult,
   type MotRun,
   type MotRunSummary,
+  type MotSchedule,
   type Row,
 } from "./motApi";
 
@@ -223,12 +293,50 @@ const doneCount = ref(0);
 const totalServers = ref(0);
 const agents = ref<AgentRow[]>([]);
 
-const runOptions = computed(() =>
-  runs.value.map((r) => ({
+const runOptions = computed(() => {
+  const opts = runs.value.map((r) => ({
     value: r.id,
     label: `${when(r.at)} · ${r.by} · ${r.servers} servers${r.finishedAt ? "" : " (unfinished)"}`,
-  })),
-);
+  }));
+  // a run in progress is not in the list until it finishes
+  if (run.value && !opts.some((o) => o.value === run.value!.id))
+    opts.unshift({
+      value: run.value.id,
+      label: `${when(run.value.at)} · ${run.value.by} · running`,
+    });
+  return opts;
+});
+
+const schedule = ref<MotSchedule | null>(null);
+const edit = ref({ enabled: true, day: 0, time: "06:00" });
+const dayOptions = DAYS.map((label, value) => ({ label, value }));
+const scheduleLabel = computed(() => {
+  const s = schedule.value;
+  if (!s) return "";
+  if (!s.enabled) return "Not scheduled";
+  const next = s.nextRun ? ` · next ${when(s.nextRun)}` : "";
+  return `Weekly, ${DAYS[s.day].slice(0, 3)} ${s.time}${next}`;
+});
+function editFromSchedule() {
+  if (schedule.value)
+    edit.value = {
+      enabled: schedule.value.enabled,
+      day: schedule.value.day,
+      time: schedule.value.time,
+    };
+}
+async function saveSchedule() {
+  try {
+    schedule.value = await motApi.setSchedule({ ...edit.value });
+    notifySuccess(
+      schedule.value.enabled
+        ? `MOT scheduled: every ${DAYS[schedule.value.day]} at ${schedule.value.time}`
+        : "MOT schedule turned off",
+    );
+  } catch (e) {
+    fail(e, "Could not save the schedule");
+  }
+}
 
 const groups = computed(() => {
   if (!config.value || !run.value) return [];
@@ -308,6 +416,7 @@ onMounted(async () => {
   try {
     config.value = await motApi.config();
     await loadRuns();
+    schedule.value = await motApi.schedule();
     if (runs.value.length) {
       runId.value = runs.value[0].id;
       await openRun(runId.value);
@@ -471,6 +580,12 @@ function downloadCsv() {
 }
 .mot-hand {
   width: 18rem;
+}
+.mot-schedule {
+  width: 22rem;
+}
+.mot-schedule__time {
+  width: 8rem;
 }
 .mot-note {
   min-width: 7rem;

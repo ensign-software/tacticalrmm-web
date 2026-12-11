@@ -120,8 +120,37 @@ async function call<T>(
   }
 }
 
+export interface MotSchedule {
+  enabled: boolean;
+  day: number; // 0 = Monday
+  time: string; // HH:MM, in the timezone below
+  timezone: string;
+  nextRun: string | null;
+  lastRun: {
+    id: string;
+    created_at: string;
+    finished_at: string | null;
+  } | null;
+  running: boolean;
+  ready: boolean; // the server has its Tactical key: scheduled runs can start
+  updatedBy: string;
+  updatedAt: string;
+}
+export const DAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
 export const motApi = {
   config: () => call<MotConfig>("get", "/config"),
+  schedule: () => call<MotSchedule>("get", "/schedule"),
+  setSchedule: (s: { enabled: boolean; day: number; time: string }) =>
+    call<MotSchedule>("put", "/schedule", s),
   runs: () => call<{ items: MotRunSummary[] }>("get", "/runs"),
   run: (id: string) => call<MotRun>("get", `/runs/${id}`),
   start: () => call<MotRun>("post", "/runs", {}),
