@@ -1082,6 +1082,7 @@ const pastDeployments = computed(() =>
 );
 const busy = reactive(new Set<string>());
 const pollers = new Map<string, ReturnType<typeof setTimeout>>();
+const missed = new Map<string, number>();
 
 function replace(d: Deployment) {
   const i = deployments.value.findIndex((x) => x.id === d.id);
@@ -1145,7 +1146,19 @@ function toReport(
     step: r.step,
     error: r.error ?? undefined,
     installed: r.installed ?? undefined,
-    folders: asList(r.folders).slice(0, 30),
+    // the outcome per folder, without the planned file lists (they can run to every file in the build)
+    folders: asList(r.folders)
+      .slice(0, 40)
+      .map((f) => ({
+        folder: f.folder,
+        state: f.state,
+        changed: f.changed,
+        added: f.added,
+        removed: f.removed,
+        usersOnOld: f.usersOnOld,
+        closed: f.closed,
+        error: f.error,
+      })),
   };
 }
 
@@ -1176,11 +1189,23 @@ function poll(deploymentId: string, targetId: string, delay = 8000) {
         ok: false as const,
         error: e instanceof Error ? e.message : String(e),
       }));
-      if (!r.ok && !("jobId" in r)) {
-        // the agent may be briefly unreachable: keep watching
-        poll(deploymentId, targetId, 20000);
+      if (!r.ok && !("jobId" in r) && !("state" in r)) {
+        // no answer from the server: it may be briefly unreachable, so keep watching, but not for ever
+        const misses = (missed.get(targetId) ?? 0) + 1;
+        missed.set(targetId, misses);
+        if (misses < 6) {
+          poll(deploymentId, targetId, 20000);
+          return;
+        }
+        await sendReport(d, t, {
+          jobId: t.jobId,
+          state: "failed",
+          error: `No answer from ${t.hostname} about this job: ${r.error}`,
+        });
+        missed.delete(targetId);
         return;
       }
+      missed.delete(targetId);
       const nd = await sendReport(d, t, toReport(t.jobId, r));
       const nt = nd?.targets.find((x) => x.id === targetId);
       if (nt?.state === "running") poll(deploymentId, targetId);
